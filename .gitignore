@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Source datasheets (not redistributed) and extraction scratch
+data/input/
+data/extracted/
+*.pdf
+*.zip
+!docs/**/*.pdf
+
+# OS / editor
+.DS_Store
