@@ -63,6 +63,16 @@ class Severity(StrEnum):
     INFO = "info"
 
 
+class ModuleRelationship(StrEnum):
+    """How a product relates to the NVIDIA compute module it is built on."""
+
+    IS_MODULE = "is_module"            # the product is itself a compute module
+    LINKED = "linked"                  # named module found in this catalog
+    NOT_IN_CATALOG = "not_in_catalog"  # module named, but no matching catalog product
+    FAMILY_ONLY = "family_only"        # only the module family is stated; exact module unknown
+    NOT_STATED = "not_stated"          # neither module nor family stated
+
+
 class SourceStatus(StrEnum):
     OK = "ok"
     WARNING = "warning"
@@ -171,6 +181,48 @@ class AttributeDefinition(_Model):
     core_for: set[Category] = Field(default_factory=set)
     product_columns: dict[Mode, str] = Field(default_factory=dict)
     description: str = Field(min_length=1)
+
+
+class ProductIdentity(_Model):
+    """Resolved identity of one datasheet's product (before specs are pivoted).
+
+    Optional fields stay ``None`` when the datasheet does not establish them;
+    the matching issue explains why. ``*_source`` records where each value came
+    from. ``field_provenance`` holds page/row citations for table-derived fields.
+    """
+
+    product_id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    source_file: str = Field(min_length=1)
+    product_name: str = Field(min_length=1)
+    name_source: SourceRegion
+    display_name: str = Field(min_length=1)
+    manufacturer: str | None = None
+    manufacturer_source: SourceRegion | None = None
+    device_type: str | None = None
+    category: Category | None = None
+    category_source: SourceRegion | None = None
+    compute_platform: str | None = None
+    compute_module_family: str | None = None
+    compute_module: str | None = None
+    compute_module_product_id: str | None = None
+    module_relationship: ModuleRelationship = ModuleRelationship.NOT_STATED
+    module_family_candidates: list[str] = Field(default_factory=list)
+    lifecycle_status: Lifecycle = Lifecycle.NOT_STATED
+    lifecycle_source: SourceRegion | None = None
+    field_provenance: dict[str, Provenance] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _sources_match_values(self) -> ProductIdentity:
+        if (self.manufacturer is None) != (self.manufacturer_source is None):
+            raise ValueError("manufacturer and manufacturer_source must be set together")
+        if (self.category is None) != (self.category_source is None):
+            raise ValueError("category and category_source must be set together")
+        if self.module_relationship is ModuleRelationship.LINKED:
+            if not self.compute_module_product_id:
+                raise ValueError("linked relationship requires compute_module_product_id")
+        elif self.compute_module_product_id:
+            raise ValueError("compute_module_product_id is only valid when linked")
+        return self
 
 
 WideValue = StrictInt | float | str | bool | None

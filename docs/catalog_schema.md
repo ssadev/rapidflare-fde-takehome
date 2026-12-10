@@ -271,3 +271,14 @@ class ExtractionIssue(BaseModel):
 | Lists (certifications, mounting) | `value_list: list[str]` | `"; "`-joined | Filter with "contains" |
 | Free text (shock, vibration) | `value_text` | text | Standards text is not safely parseable |
 | Dimensions / form factor | `value_parts` + `qualifiers` | `"; "`-joined + raw | Axis order is not labelled in source |
+
+### Identity model (implemented)
+
+`ProductIdentity` (in `catalog/schema.py`) is the output of identity resolution, before specs
+are pivoted. It carries `product_id`, `product_name` + `name_source`, `display_name`,
+`manufacturer` + `manufacturer_source`, `device_type`, `category` + `category_source`,
+`compute_platform`, `compute_module_family`, `compute_module`, `compute_module_product_id`,
+`module_relationship` (`is_module` · `linked` · `not_in_catalog` · `family_only` · `not_stated`),
+`module_family_candidates`, `lifecycle_status` + `lifecycle_source`, and `field_provenance`
+(page/row citations for table-derived identity fields). Model invariants: a value and its source
+are set together, and `compute_module_product_id` is set only when the relationship is `linked`.

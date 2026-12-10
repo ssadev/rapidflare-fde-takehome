@@ -77,6 +77,16 @@ for page in pdf.pages:
 Family-only links (e.g. Vecow lists the family "Jetson Xavier NX" but no module) are **not**
 resolved to a specific module, because Vecow has 8 GB and the catalog only has the 16 GB module.
 
+`module_relationship` values (implemented in `product_parser.link_modules`):
+
+| Value | Rule | Products (current data) |
+|---|---|---|
+| `is_module` | category is System-on-Module | 12 NVIDIA modules |
+| `linked` | `Compute Modules` matches exactly one catalog module by name (case/punctuation-insensitive) | Neousys → AGX Xavier 32GB; Seeed → Xavier NX 16GB |
+| `not_in_catalog` | module named, no matching catalog module | Aetina → "Jetson Orin NX 8GB" (the catalog has only the 16GB) |
+| `family_only` | only a family is printed. Same-family catalog modules are listed in `module_family_candidates` and **never chosen** | AI Blox, Vecow, both dev kits, IGX Orin 700 |
+| `not_stated` | neither printed | — |
+
 ### 2.5 Normalise (`normalizer`)
 Per `normalization_rules.md`. The output is `ProductSpecification` with full `Provenance`.
 
