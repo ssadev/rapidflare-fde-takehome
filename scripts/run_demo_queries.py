@@ -2,7 +2,7 @@
 """Run the demo questions against the live OpenAI API and record the results.
 
     python scripts/run_demo_queries.py                     # default 5 questions
-    python scripts/run_demo_queries.py --out docs/demo
+    python scripts/run_demo_queries.py --out docs/demo --repeat 3   # consistency check
 
 Writes ``live_validation.json`` (full tool calls, arguments, results, sources) and
 ``live_validation.md`` (readable summary). Requires OPENAI_API_KEY in the
@@ -39,7 +39,33 @@ QUESTIONS = [
 ]
 
 
-def run(out_dir: Path) -> int:
+def _one(assistant: CatalogAssistant, n: int, kind: str, question: str) -> dict:
+    started = time.perf_counter()
+    entry: dict = {"id": n, "type": kind, "question": question}
+    try:
+        reply = assistant.chat(question)
+        entry |= {
+            "answer": reply.answer,
+            "grounded": reply.grounded,
+            "ungrounded_values": reply.ungrounded_values,
+            "unsupported_claims": reply.unsupported_claims,
+            "omitted_values": reply.omitted_values,
+            "revised": reply.revised,
+            "draft_answer": reply.draft_answer,
+            "tool_calls": [{"name": t.name, "arguments": json.loads(t.arguments or "{}"),
+                            "error": t.error, "result": t.result} for t in reply.tool_calls],
+            "sources": reply.sources,
+            "error": None,
+        }
+    except AssistantError as exc:
+        entry |= {"answer": None, "grounded": None, "ungrounded_values": [], "unsupported_claims": [],
+                  "omitted_values": [], "revised": False, "draft_answer": None, "tool_calls": [],
+                  "sources": [], "error": str(exc)}
+    entry["latency_s"] = round(time.perf_counter() - started, 2)
+    return entry
+
+
+def run(out_dir: Path, repeat: int = 1) -> int:
     settings = Settings.from_env()
     if settings.openai_api_key is None:
         print("OPENAI_API_KEY is not configured", file=sys.stderr)
@@ -51,33 +77,21 @@ def run(out_dir: Path) -> int:
     engine = CatalogQueryEngine(load_catalog(settings.catalog_path))
     assistant = CatalogAssistant(client, engine, settings.openai_model)
 
-    results = []
-    for n, (kind, question) in enumerate(QUESTIONS, 1):
-        started = time.perf_counter()
-        entry: dict = {"id": n, "type": kind, "question": question}
-        try:
-            reply = assistant.chat(question)
-            entry |= {
-                "answer": reply.answer,
-                "grounded": reply.grounded,
-                "ungrounded_values": reply.ungrounded_values,
-                "tool_calls": [{"name": t.name, "arguments": json.loads(t.arguments or "{}"),
-                                "error": t.error, "result": t.result} for t in reply.tool_calls],
-                "sources": reply.sources,
-                "error": None,
-            }
-        except AssistantError as exc:
-            entry |= {"answer": None, "grounded": None, "ungrounded_values": [], "tool_calls": [],
-                      "sources": [], "error": str(exc)}
-        entry["latency_s"] = round(time.perf_counter() - started, 2)
-        results.append(entry)
-        print(f"[{n}/{len(QUESTIONS)}] {kind}: grounded={entry['grounded']} "
-              f"tools={[t['name'] for t in entry['tool_calls']]} error={entry['error']}", file=sys.stderr)
+    runs = []
+    for run_no in range(1, repeat + 1):
+        results = []
+        for n, (kind, question) in enumerate(QUESTIONS, 1):
+            entry = _one(assistant, n, kind, question)
+            results.append(entry)
+            print(f"[run {run_no} q{n}] {kind}: grounded={entry['grounded']} revised={entry['revised']} "
+                  f"unsupported={len(entry['unsupported_claims'])} omitted={len(entry['omitted_values'])} "
+                  f"tools={[t['name'] for t in entry['tool_calls']]} error={entry['error']}", file=sys.stderr)
+        runs.append({"run": run_no, "results": results})
 
     doc = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "model": settings.openai_model, "catalog": str(settings.catalog_path),
            "catalog_products": len(engine.rows), "catalog_specifications": len(engine.catalog.specs),
-           "results": results}
+           "repeat": repeat, "results": runs[0]["results"], "runs": runs}
     text = json.dumps(doc, indent=2, ensure_ascii=False, default=str)
     md = render_markdown(doc)
     if secret in text or secret in md:          # defence in depth: never persist the key
@@ -86,7 +100,7 @@ def run(out_dir: Path) -> int:
     (out_dir / "live_validation.json").write_text(text + "\n", encoding="utf-8")
     (out_dir / "live_validation.md").write_text(md, encoding="utf-8")
     print(f"wrote {out_dir / 'live_validation.json'} and .md", file=sys.stderr)
-    return 0 if all(r["error"] is None for r in results) else 2
+    return 0 if all(r["error"] is None for run in runs for r in run["results"]) else 2
 
 
 def _cite(src: dict) -> str:
@@ -99,11 +113,27 @@ def render_markdown(doc: dict) -> str:
              f"- Model: `{doc['model']}`  ",
              f"- Catalog: `{doc['catalog']}` ({doc['catalog_products']} products, "
              f"{doc['catalog_specifications']} specifications)  ",
-             f"- Run: {doc['generated_at']}", ""]
+             f"- Run: {doc['generated_at']} · {doc.get('repeat', 1)} repetition(s)", ""]
+    if doc.get("runs") and len(doc["runs"]) > 1:
+        lines += ["## Consistency across runs", "",
+                  "| # | Question | " + " | ".join(f"Run {r['run']}" for r in doc["runs"]) + " |",
+                  "|---|---|" + "---|" * len(doc["runs"])]
+        for i, q in enumerate(doc["runs"][0]["results"]):
+            cells = []
+            for r in doc["runs"]:
+                e = r["results"][i]
+                cells.append("error" if e["error"] else
+                             f"grounded={e['grounded']}, revised={e['revised']}, "
+                             f"tools={'+'.join(t['name'] for t in e['tool_calls'])}")
+            lines.append(f"| {q['id']} | {q['question'][:50]} | " + " | ".join(cells) + " |")
+        lines += ["", "Answers below are from run 1; all runs are in the JSON.", ""]
     for r in doc["results"]:
         lines += [f"## {r['id']}. {r['question']}", "",
                   f"**Type:** {r['type']} · **Grounded:** {r['grounded']} · "
-                  f"**Ungrounded values:** {r['ungrounded_values'] or 'none'} · **Latency:** {r['latency_s']} s", ""]
+                  f"**Ungrounded values:** {r['ungrounded_values'] or 'none'} · "
+                  f"**Unsupported claims:** {r.get('unsupported_claims') or 'none'} · "
+                  f"**Omitted values:** {r.get('omitted_values') or 'none'} · "
+                  f"**Revised:** {r.get('revised')} · **Latency:** {r['latency_s']} s", ""]
         if r["error"]:
             lines += [f"**Error:** {r['error']}", ""]
             continue
@@ -122,4 +152,6 @@ def render_markdown(doc: dict) -> str:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--out", type=Path, default=Path("docs/demo"))
-    sys.exit(run(p.parse_args().out))
+    p.add_argument("--repeat", type=int, default=1, help="run the question set N times")
+    a = p.parse_args()
+    sys.exit(run(a.out, a.repeat))

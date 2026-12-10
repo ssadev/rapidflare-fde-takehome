@@ -2,17 +2,29 @@
 
 - Model: `gpt-4o-mini`  
 - Catalog: `data/output/product_catalog.xlsx` (20 products, 480 specifications)  
-- Run: 2026-12-10T18:06:53+00:00
+- Run: 2026-12-10T18:21:21+00:00 · 3 repetition(s)
+
+## Consistency across runs
+
+| # | Question | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| 1 | Find the NVIDIA Jetson Orin Nano and summarise its | grounded=True, revised=True, tools=find_products+get_product+get_product | grounded=True, revised=True, tools=find_products+get_product+get_product | grounded=True, revised=True, tools=find_products+get_product+get_product |
+| 2 | Compare Jetson AGX Orin 64GB and Jetson AGX Orin 3 | grounded=True, revised=False, tools=get_product+get_product | grounded=True, revised=False, tools=get_product+get_product | grounded=True, revised=False, tools=get_product+get_product |
+| 3 | Which systems support operating temperatures of -2 | grounded=True, revised=False, tools=filter_products | grounded=True, revised=False, tools=filter_products | grounded=True, revised=False, tools=filter_products |
+| 4 | Which products have at least 2 PoE ports? | grounded=True, revised=False, tools=filter_products | grounded=True, revised=False, tools=filter_products | grounded=True, revised=False, tools=filter_products |
+| 5 | Does the catalog contain an Orin NX 8GB product? I | grounded=True, revised=False, tools=find_products | grounded=True, revised=False, tools=find_products | grounded=True, revised=False, tools=find_products |
+
+Answers below are from run 1; all runs are in the JSON.
 
 ## 1. Find the NVIDIA Jetson Orin Nano and summarise its key specifications.
 
-**Type:** lookup · **Grounded:** True · **Ungrounded values:** none · **Latency:** 12.62 s
+**Type:** lookup · **Grounded:** True · **Ungrounded values:** none · **Unsupported claims:** none · **Omitted values:** none · **Revised:** True · **Latency:** 30.31 s
 
 **Tool calls**
 
 - `find_products` `{"query": "NVIDIA Jetson Orin Nano"}`
-- `get_product` `{"product": "nvidia-jetson-orin-nano-8gb"}`
-- `get_product` `{"product": "nvidia-jetson-orin-nano-super-developer-kit"}`
+- `get_product` `{"product": "nvidia-jetson-orin-nano-8gb", "attributes": ["memory_gb", "memory_type", "ai_tops", "ai_tops_super", "fp32_tflops_super", "gpu_architecture", "cuda_cores", "cpu_cores", "power_min_w", "power_max_w", "power_super_max_w"]}`
+- `get_product` `{"product": "nvidia-jetson-orin-nano-super-developer-kit", "attributes": ["memory_gb", "memory_type", "ai_tops", "ai_tops_super", "fp32_tflops_super", "gpu_architecture", "cuda_cores", "cpu_cores", "power_min_w", "power_max_w", "power_super_max_w", "op_temp_min_c", "op_temp_max_c"]}`
 
 **Answer**
 
@@ -22,57 +34,40 @@ Here are the key specifications for the **NVIDIA Jetson Orin Nano 8GB** and the 
 - **Category**: System-on-Module
 - **Memory Capacity**: 8 GB LPDDR5
 - **Max AI Performance**: 
-  - Base: 40 TOPS
-  - Super Mode: 67 TOPS (INT8)
-- **Max FP32 Performance**: 2.1 TFLOPS (Super Mode)
-- **CPU Cores**: 6 (Cortex-A78AE)
+  - 40 TOPS (base)
+  - 67 TOPS (super mode, INT8) 
+- **Max FP32 Performance**: 2.1 TFLOPS (super mode)
 - **GPU Architecture**: Ampere
-- **GPU CUDA Cores**: 1024
-- **GPU Tensor Cores**: 32
+- **CUDA Cores**: 1024
+- **CPU Cores**: 6
 - **Power Envelope**: 
-  - Base: 7–15 W
-  - Super Mode: 7–25 W
-- **Memory Bandwidth**: 
-  - Base: 68 GB/s
-  - Super Mode: 102 GB/s
-- **Form Factor**: 260-pin SO-DIMM (69.6x45 mm)
-- **Max Junction Temperature**: 105 °C
-- **Compute Platform**: NVIDIA Jetson
-- **Compute Module Family**: Jetson Orin Nano
-
-(Source: NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf, p. 1)
-
----
+  - Min: 7 W
+  - Max: 15 W
+  - Super Mode Max: 25 W
+- **Operating Temperature**: Not stated
+- **Source**: [NVIDIA Jetson Orin Nano 8GB datasheet](NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf, p. 1)
 
 ### NVIDIA Jetson Orin Nano Super Developer Kit
 - **Category**: Developer Kit
 - **Memory Capacity**: 8 GB LPDDR5
 - **Max AI Performance**: 
-  - Base: 40 TOPS
-  - Super Mode: 67 TOPS
-- **Max FP32 Performance**: 2.1 TFLOPS (Super Mode)
-- **CPU Cores**: 6 (Cortex-A78AE)
+  - 40 TOPS (base)
+  - 67 TOPS (super mode)
+- **Max FP32 Performance**: 2.1 TFLOPS (super mode)
 - **GPU Architecture**: Ampere
-- **GPU CUDA Cores**: 1024
-- **GPU Tensor Cores**: 32
+- **CUDA Cores**: 1024
+- **CPU Cores**: 6
 - **Power Envelope**: 
-  - Base: 7–15 W
-  - Super Mode: 7–25 W
-- **Memory Bandwidth**: 
-  - Base: 68 GB/s
-  - Super Mode: 102 GB/s
-- **Max Ethernet Speed**: 1 Gbps
-- **Form Factor**: 260-pin SO-DIMM (69.6x45 mm)
+  - Min: 7 W
+  - Max: 15 W
+  - Super Mode Max: 25 W
 - **Operating Temperature**: 
   - Min: 0 °C
   - Max: 35 °C
-- **List Price**: $249
-- **Compute Platform**: NVIDIA Jetson
-- **Compute Module Family**: Jetson Orin Nano
+- **Source**: [NVIDIA Jetson Orin Nano Super Developer Kit datasheet](NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf, p. 1)
 
-(Source: NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf, p. 1)
-
-If you need more details or have specific questions about either product, feel free to ask!
+### Summary
+Both products feature the same memory and performance specifications, with the developer kit providing additional details on operating temperature. The Orin Nano 8GB is a system-on-module, while the Super Developer Kit is designed for development purposes.
 
 **Sources returned by tools**
 
@@ -100,12 +95,10 @@ If you need more details or have specific questions about either product, feel f
 - NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf p.1, row 3
 - NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf p.1, row 14
 - NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf p.1, row 13
-- NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf p.1, row 5
-- … 17 more (see JSON)
 
 ## 2. Compare Jetson AGX Orin 64GB and Jetson AGX Orin 32GB across performance, memory, power and connectivity.
 
-**Type:** compare · **Grounded:** True · **Ungrounded values:** none · **Latency:** 6.64 s
+**Type:** compare · **Grounded:** True · **Ungrounded values:** none · **Unsupported claims:** none · **Omitted values:** none · **Revised:** False · **Latency:** 6.05 s
 
 **Tool calls**
 
@@ -118,19 +111,16 @@ Here is a comparison of the NVIDIA Jetson AGX Orin 64GB and Jetson AGX Orin 32GB
 
 | Attribute                     | Jetson AGX Orin 64GB                     | Jetson AGX Orin 32GB                     |
 |-------------------------------|------------------------------------------|------------------------------------------|
-| **Max AI Performance**        | 275 TOPS (INT8 sparse)                  | 200 TOPS (INT8 sparse)                  |
-| **Memory Capacity**           | 64 GB                                    | 32 GB                                    |
-| **Power Envelope (Max)**      | 60 W (15–60 W)                          | 40 W (15–40 W)                          |
+| **Max AI performance**        | 275 TOPS (INT8, sparse)                 | 200 TOPS (INT8, sparse)                 |
+|                               |                                          | 241 TOPS (super mode)                   |
+| **Memory capacity**           | 64 GB                                    | 32 GB                                    |
+| **Power envelope (max)**      | 60 W (15–60 W range)                    | 40 W (15–40 W range)                    |
+|                               |                                          | 60 W (super mode, max)                  |
 | **Connectivity**              | Not stated                               | Not stated                               |
 
 ### Notes:
-- The 64GB version has a higher AI performance and memory capacity compared to the 32GB version.
-- Power envelopes indicate the maximum power consumption, with the 64GB version supporting a higher maximum.
-- Connectivity details are not stated in the datasheets for both products. 
-
-Sources:
-- NVIDIA Jetson AGX Orin 64GB datasheet (p. 1)
-- NVIDIA Jetson AGX Orin 32GB datasheet (p. 1)
+- Both modules have unspecified values for various connectivity attributes such as Ethernet ports, USB ports, and others.
+- The performance figures are based on INT8 precision with sparsity noted for both models.
 
 **Sources returned by tools**
 
@@ -145,7 +135,7 @@ Sources:
 
 ## 3. Which systems support operating temperatures of -20 °C?
 
-**Type:** filter · **Grounded:** True · **Ungrounded values:** none · **Latency:** 7.68 s
+**Type:** filter · **Grounded:** True · **Ungrounded values:** none · **Unsupported claims:** none · **Omitted values:** none · **Revised:** False · **Latency:** 6.48 s
 
 **Tool calls**
 
@@ -160,26 +150,10 @@ The following systems support operating temperatures of -20 °C or lower:
 | Aetina AIB-MN33-S1                            | Aetina       | -25 °C                   | Aetina_AIB_MN33_S1_datasheet.pdf, p. 1    |
 | AI Blox Blox - MX1010-1                       | AI Blox      | -25 °C                   | AI_Blox_Blox_MX1010_1_datasheet.pdf, p. 1 |
 | Neousys NRU-120S                              | Neousys      | -25 °C                   | Neousys_NRU_120S_datasheet.pdf, p. 1      |
-| Seeed Studio reComputer Industrial J2012      | Seeed Studio | -20 °C                   | Seeed_Studio_reComputer_Industrial_J2012_datasheet.pdf, p. 1 |
+| Seeed Studio reComputer Industrial J2012      | Seeed Studio  | -20 °C                   | Seeed_Studio_reComputer_Industrial_J2012_datasheet.pdf, p. 1 |
 | Vecow EAC-2100                                | Vecow        | -20 °C                   | Vecow_EAC_2100_datasheet.pdf, p. 1        |
 
-### Not Stated
-There are several products for which the minimum operating temperature is not stated in the datasheet. These include:
-- NVIDIA IGX Orin 700
-- NVIDIA IGX T5000
-- NVIDIA IGX Thor Developer Kit Mini
-- NVIDIA Jetson AGX Orin (32GB and 64GB)
-- NVIDIA Jetson AGX Orin Industrial
-- NVIDIA Jetson AGX Thor T5000
-- NVIDIA Jetson AGX Xavier (32GB)
-- NVIDIA Jetson Nano
-- NVIDIA Jetson Orin Nano (8GB)
-- NVIDIA Jetson Orin NX (16GB)
-- NVIDIA Jetson T4000
-- NVIDIA Jetson TX2
-- NVIDIA Jetson Xavier NX (16GB)
-
-These products could not be evaluated for this attribute because the datasheet does not state the value.
+**Note:** There are additional products for which the minimum operating temperature is not stated in the datasheet. These products could not be evaluated for this requirement.
 
 **Sources returned by tools**
 
@@ -191,43 +165,23 @@ These products could not be evaluated for this attribute because the datasheet d
 
 ## 4. Which products have at least 2 PoE ports?
 
-**Type:** filter · **Grounded:** True · **Ungrounded values:** none · **Latency:** 6.68 s
+**Type:** filter · **Grounded:** True · **Ungrounded values:** none · **Unsupported claims:** none · **Omitted values:** none · **Revised:** False · **Latency:** 4.73 s
 
 **Tool calls**
 
-- `filter_products` `{"minItems": 1, "conditions": [{"attribute": "poe_ports", "op": "gte", "value": 2}]}`
+- `filter_products` `{"minItems": 1, "conditions": [{"attribute": "poe_ports", "op": ">=", "value": 2}]}`
 
 **Answer**
 
 Here are the products with at least 2 PoE ports:
 
-| Product Name               | Manufacturer | PoE Ports | Source                                           |
-|----------------------------|--------------|-----------|--------------------------------------------------|
-| Aetina AIB-MN33-S1        | Aetina       | 2 ports   | Aetina_AIB_MN33_S1_datasheet.pdf, p. 1, row 14 |
-| Neousys NRU-120S          | Neousys      | 4 ports   | Neousys_NRU_120S_datasheet.pdf, p. 1, row 15    |
-| Vecow EAC-2100            | Vecow        | 2 ports   | Vecow_EAC_2100_datasheet.pdf, p. 1, row 14      |
+| Product Name               | Manufacturer | PoE Ports | Source                                      |
+|----------------------------|--------------|-----------|---------------------------------------------|
+| Aetina AIB-MN33-S1        | Aetina       | 2 ports   | Aetina_AIB_MN33_S1_datasheet.pdf, p. 1    |
+| Neousys NRU-120S          | Neousys      | 4 ports   | Neousys_NRU_120S_datasheet.pdf, p. 1      |
+| Vecow EAC-2100            | Vecow        | 2 ports   | Vecow_EAC_2100_datasheet.pdf, p. 1        |
 
-### Not Stated
-The following products could not be evaluated for PoE ports because the datasheet does not state the value:
-
-- AI Blox Blox-MX1010-1
-- NVIDIA IGX Orin 700
-- NVIDIA IGX T5000
-- NVIDIA IGX Thor Developer Kit Mini
-- NVIDIA Jetson AGX Orin 32GB
-- NVIDIA Jetson AGX Orin 64GB
-- NVIDIA Jetson AGX Orin Industrial
-- NVIDIA Jetson AGX Thor T5000
-- NVIDIA Jetson AGX Xavier 32GB
-- NVIDIA Jetson Nano
-- NVIDIA Jetson Orin Nano 8GB
-- NVIDIA Jetson Orin Nano Super Developer Kit
-- NVIDIA Jetson Orin NX 16GB
-- NVIDIA Jetson T4000
-- NVIDIA Jetson TX2
-- NVIDIA Jetson Xavier NX 16GB
-
-These products are neither included nor excluded from the search criteria.
+**Note:** There are several products for which the number of PoE ports is not stated in the datasheet. These products could not be evaluated for this attribute.
 
 **Sources returned by tools**
 
@@ -237,7 +191,7 @@ These products are neither included nor excluded from the search criteria.
 
 ## 5. Does the catalog contain an Orin NX 8GB product? If not, explain what the catalog says.
 
-**Type:** unavailable · **Grounded:** True · **Ungrounded values:** none · **Latency:** 4.99 s
+**Type:** unavailable · **Grounded:** True · **Ungrounded values:** none · **Unsupported claims:** none · **Omitted values:** none · **Revised:** False · **Latency:** 4.38 s
 
 **Tool calls**
 
@@ -245,13 +199,13 @@ These products are neither included nor excluded from the search criteria.
 
 **Answer**
 
-The catalog does not contain an "Orin NX 8GB" product. Here are the details provided by the catalog:
+The catalog does not contain an "Orin NX 8GB" product. Here are the details provided:
 
 - **Related Products**:
   - **Aetina AIB-MN33-S1**
     - Category: Edge AI System
     - Manufacturer: Aetina
-    - Relation: Uses Jetson Orin NX 8GB as a compute module (module relationship is not in the catalog).
+    - Relation: Uses Jetson Orin NX 8GB as a compute module (module relationship not in catalog).
   
   - **NVIDIA Jetson Orin Nano 8GB**
     - Category: System-on-Module
@@ -263,7 +217,7 @@ The catalog does not contain an "Orin NX 8GB" product. Here are the details prov
     - Manufacturer: NVIDIA
     - Relation: Shares similar naming but differs from the query.
 
-No catalog product matches "Orin NX 8GB"; the related products either mention it or have similar names.
+No product matches the exact name "Orin NX 8GB" in the catalog.
 
 **Sources returned by tools**
 

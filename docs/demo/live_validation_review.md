@@ -1,88 +1,103 @@
 # Live validation: manual review
 
-Raw results: [`live_validation.json`](live_validation.json) holds the full tool calls, arguments, results and
-sources. [`live_validation.md`](live_validation.md) is a readable version.
-Produced by `python scripts/run_demo_queries.py` with model `gpt-4o-mini`, temperature 0, against
-the committed catalog (20 products, 480 specifications).
+Raw results: [`live_validation.json`](live_validation.json) holds all runs, answers, drafts, tool calls,
+arguments, tool results and sources. [`live_validation.md`](live_validation.md) is a readable version of run 1
+plus a consistency table.
+Produced by `python scripts/run_demo_queries.py --repeat 3` with model `gpt-4o-mini`, temperature 0,
+against the committed catalog (20 products, 480 specifications). There were 15 live answers and no
+API errors.
 
-I checked every factual claim in each answer against the query-engine results the model received.
+Every final answer was checked in three ways:
+- automatically: a numeric check, plus the product-aware grounding and completeness checker
+  (`agent/grounding.py`);
+- **manually**, against the query-engine results the model received;
+- for consistency across the 3 runs.
 
-| # | Question type | Tools called | Grounded (numeric check) | Review verdict |
-|---|---|---|---|---|
-| 1 | Lookup (ambiguous name) | `find_products` → `get_product` ×2 | ✅ | ⚠️ Correct values, **one unsupported attribution** |
-| 2 | Compare | `get_product` ×2 | ✅ | ⚠️ Correct values, **incomplete**: Super-mode values were returned but omitted |
-| 3 | Filter: operating temp −20 °C | `filter_products` | ✅ | ✅ Correct and complete |
-| 4 | Filter: ≥ 2 PoE ports | `filter_products` | ✅ | ✅ Correct and complete |
-| 5 | Not in catalog (Orin NX 8GB) | `find_products` | ✅ | ✅ Correct, explains the Aetina module reference |
+## Summary (final code, 3 runs)
 
-No API errors. Latency was 5–13 s per question.
+| # | Question | Tools (all runs) | Draft revised? | Final: grounded / unsupported / omitted | Manual verdict | Consistent? |
+|---|---|---|---|---|---|---|
+| 1 | Find the Jetson Orin Nano and summarise | `find_products` → `get_product` ×2 | **Yes, 3/3** (draft put module CPU type on dev kit) | ✅ / 0 / 0 | ✅ correct per product | ✅ same facts each run |
+| 2 | Compare AGX Orin 64GB vs 32GB | `get_product` ×2 | No | ✅ / 0 / 0 | ✅ includes Super values; ⚠️ one loose note | ✅ identical text 3/3 |
+| 3 | Systems supporting −20 °C | `filter_products` | No | ✅ / 0 / 0 | ✅ | ✅ same 5 systems |
+| 4 | ≥ 2 PoE ports | `filter_products` | No | ✅ / 0 / 0 | ✅ | ✅ same 3 products |
+| 5 | Orin NX 8GB in catalog? | `find_products` | No | ✅ / 0 / 0 | ✅ | ✅ same explanation |
 
-## 1. "Find the NVIDIA Jetson Orin Nano and summarise its key specifications."
+## Per-question review
 
-- `find_products` returned **ambiguous**: Jetson Orin Nano 8GB (module) and Orin Nano Super Developer Kit.
-  The model then called `get_product` for both and summarised each, as the prompt requires.
-- These values match the tool results: 8 GB LPDDR5; 40 TOPS base, 67 TOPS Super (INT8 basis on the
-  Super figure only, for the module); FP32 2.1 TFLOPS Super only; 1024 CUDA, 32 Tensor, 6 CPU cores;
-  Ampere; 7–15 W base and 7–25 W Super; 68 GB/s base and 102 GB/s Super; 260-pin SO-DIMM; module Tj
-  105 °C; dev kit 0–35 °C operating, 1 GbE, list price $249 (summary-derived).
-- **Finding:** for the *Developer Kit* the answer says "CPU Cores: 6 (Cortex-A78AE)". The CPU core
-  count is in the kit's results, but **"Cortex-A78AE" is not**. It comes only from the module's
-  summary. The model carried it across products. The numeric grounding check cannot catch
-  non-numeric claims.
+### 1. "Find the NVIDIA Jetson Orin Nano and summarise its key specifications."
+- `find_products` is ambiguous (module and Super Developer Kit). The model fetches both and answers
+  for each.
+- **Draft (every run):** the dev kit section repeated "Cortex-A78AE", which only the module's datasheet
+  states. The checker flagged it as an unsupported `term` for
+  `nvidia-jetson-orin-nano-super-developer-kit`. The model rewrote the answer with tools disabled.
+- **Final (run 1), verified:**
+  - Module: 8 GB LPDDR5; 40 TOPS base and 67 TOPS Super (INT8); FP32 2.1 TFLOPS Super; Ampere;
+    1024 CUDA; 6 CPU cores; 7–15 W base and 25 W Super max; operating temperature "not stated"
+    (correct, modules state only Tj).
+  - Dev kit: the same values but **no INT8 label** (its datasheet states no basis), plus 0–35 °C
+    operating temperature.
+  - Each product cites its own datasheet.
+- The revision also dropped the module's own CPU type. That is a safe omission, not an error.
 
-## 2. "Compare Jetson AGX Orin 64GB and Jetson AGX Orin 32GB across performance, memory, power and connectivity."
+### 2. "Compare Jetson AGX Orin 64GB and Jetson AGX Orin 32GB across performance, memory, power and connectivity."
+- The model requests `ai_tops`, `memory_gb`, `power_max_w` and `connectivity` per product. The engine
+  adds the stated Super counterparts.
+- **Final (identical in all 3 runs), verified:**
+  - 275 vs 200 TOPS (INT8, sparse)
+  - **32GB Super: 241 TOPS**
+  - 64 vs 32 GB
+  - 60 W (15–60 W) vs 40 W (15–40 W)
+  - **32GB Super max: 60 W**
+  - Connectivity "not stated" for both (correct: the module datasheets list no I/O)
+- ⚠️ Minor wording: the closing note says "performance figures are based on INT8 precision with
+  sparsity noted for both models". The 32GB's Super-mode 241 TOPS has no stated basis, so the note
+  over-generalises slightly. No value is wrong. The checker cannot detect this kind of
+  generalisation.
 
-- The model used `get_product` per product (not `compare_products`) with `ai_tops`, `memory_gb`,
-  `power_max_w` and `connectivity`. `connectivity` now expands to concrete I/O fields, all correctly
-  **not stated** for these modules.
-- These values match: 275 vs 200 TOPS (both INT8 sparse); 64 vs 32 GB; 15–60 W vs 15–40 W.
-- **Finding:** the tool also returned the 32GB's Super-mode values (**241 TOPS**, **15–60 W**), but the
-  model left them out. The answer is not wrong, but it is incomplete for the 32GB. It also calls the
-  power envelope "maximum power consumption", which is a loose wording.
+### 3. "Which systems support operating temperatures of −20 °C?"
+- `filter_products op_temp_min_c lte −20` returns 5 systems in all runs, each cited on p.1:
+  - Aetina, AI Blox and Neousys: −25 °C
+  - Seeed and Vecow: −20 °C
+- Products without a stated ambient temperature are listed as "not stated", not as failing.
 
-## 3. "Which systems support operating temperatures of −20 °C?"
+### 4. "Which products have at least 2 PoE ports?"
+- Results in all runs, cited with page and row: Aetina 2 (p.1 row 14), Neousys 4 (p.1 row 15),
+  Vecow 2 (p.1 row 14).
+- Seeed (1 port) is excluded. The 16 products with no stated PoE count, including AI Blox
+  (PoE = Yes, no count), are listed separately.
 
-- `filter_products op_temp_min_c lte −20` → 5 matches: Aetina (−25 °C), AI Blox (−25 °C), Neousys (−25 °C),
-  Seeed J2012 (−20 °C), Vecow EAC-2100 (−20 °C). All are correct, and each is cited (p.1).
-- The 14 products with no stated operating temperature (modules state junction/TTP limits, not ambient)
-  are listed as "not stated", not as failing. The Orin Nano Super DK (0 °C minimum) is correctly excluded.
+### 5. "Does the catalog contain an Orin NX 8GB product?"
+- The answer is No in all runs. It explains that the **Aetina AIB-MN33-S1 uses the Jetson Orin NX 8GB
+  as its compute module**, and names Orin NX 16GB and Orin Nano 8GB only as differently named products.
 
-## 4. "Which products have at least 2 PoE ports?"
+## What changed in this pass
 
-- `filter_products poe_ports gte 2` → Aetina (2, p.1 row 14), Neousys (4, p.1 row 15), Vecow (2, p.1 row 14).
-  All are correct, with page and row.
-- Seeed (1 port) is correctly excluded. The 16 products without a stated PoE port count, including
-  AI Blox (PoE = Yes, no count), are listed separately.
-- In the first live run the model sent `op: ">="` and needed a retry. Operator symbols are now accepted
-  (regression test `test_operator_symbol_does_not_fail_tool_call`).
+| Issue (from earlier live runs) | Fix | Commit |
+|---|---|---|
+| Module CPU type attributed to the dev kit; the numeric check missed it | `agent/grounding.py` splits the answer by product and checks numbers, catalog terms, feature keywords and cited PDFs against **that product's** tool evidence only. Failing drafts get one revision with tools disabled | `056ea1b` |
+| Super-mode values returned but omitted | Completeness check: every value returned for requested attributes (including Super counterparts and TOPS precision/sparsity) must appear under its product. Missing values trigger revision. Anything still missing is appended as a deterministic footnote | `056ea1b` |
+| "unspecified … Ethernet, USB" flagged as claims (false positive in a repeat run); footnote doubled the mode label | Negation vocabulary extended; footnote shows units and a single mode label | `085d2a6` |
+| Prompt | Rules for per-product attribution (module ≠ dev kit), Super values, "not stated" vs not requested, TOPS basis per value | `056ea1b` |
 
-## 5. "Does the catalog contain an Orin NX 8GB product?"
-
-- `find_products` → not_found, with `related` results: **Aetina AIB-MN33-S1 uses "Jetson Orin NX 8GB" as its
-  compute module** (relationship `not_in_catalog`), plus similarly named Orin Nano 8GB and Orin NX 16GB,
-  which the answer explicitly says are different products.
-- In the first live run the answer was a bare "no match". The `related` field was added after that
-  (regression test `test_not_found_reports_related_products`).
-
-## Issues found and fixed during validation (commits `30652b5`, `a6e6dc7`)
-
-| Live symptom | Fix (assistant/query layer only) |
-|---|---|
-| Q1: model only asked "which one?" | Ambiguous lookups with ≤ 3 candidates include each candidate's key specs; the prompt asks the model to answer for each |
-| Q2: `connectivity` reported as an unknown attribute, and the model presented that as "not stated" | Topic words (performance, memory, power, connectivity, thermal, mechanical) expand to real fields; the prompt distinguishes unknown from not stated |
-| Q2: Super-mode values missing | Asking for a base attribute also returns its stated Super counterpart (the model still omitted it, see above) |
-| Q4: `op: ">="` caused a failed tool round | Operator symbols mapped to named operators |
-| Q3/Q4: model echoed `minItems` into the arguments | Confirmed it is harmlessly ignored (regression test) |
-| Q5: bare "no match" | `not_found` returns related products (compute-module references, similar names) |
+The new fields on `/chat` are `unsupported_claims`, `omitted_values` and `revised`. `grounded` is now false
+if any number **or** product claim is unsupported.
 
 The ingestion pipeline and catalog data were not changed.
 
-## Remaining limitations (for the Demo Pack)
+## Remaining limitations
 
-1. **Non-numeric claims are not machine-checked.** The grounding check catches invented numbers, not
-   invented words (Q1 "Cortex-A78AE" on the dev kit). Options: check enum-like terms (CPU types,
-   architectures, memory types) against the results for the same product, or use a stronger model.
-2. **`gpt-4o-mini` sometimes ignores tool output** (Q2 Super values) and prefers `get_product` over
-   `compare_products`. For the live demo, consider a stronger model (`OPENAI_MODEL`), and re-run
-   `scripts/run_demo_queries.py` first. The answers here come from one run and can vary between runs.
-3. Answers from the API carry `grounded` / `ungrounded_values`, so a UI can show a warning badge.
+1. **The checker uses catalog vocabulary.** It verifies numbers, technical terms that occur in the
+   catalog (CPU cores, GPU architectures, memory types, standards, certifications, JetPack versions,
+   IP ratings), feature keywords (HDMI, Wi-Fi, PoE, CAN, 5G, …) and citations. Free-form qualitative
+   claims ("ideal for drones", "rugged") and over-generalisations (Q2 note) are not machine-checked.
+2. **Scoping is heuristic.** Headings, bold items, tables and name mentions work for the formats seen
+   here. A single prose sentence about several products is checked against their combined evidence,
+   which is weaker than per-product.
+3. **Revision costs a second LLM call**, about 3–5 s on Q1 in every run with `gpt-4o-mini`. A stronger
+   model may make fewer first-draft errors. Revision can also drop valid detail (the module's CPU
+   type in Q1).
+4. **The footnote fallback** guarantees that returned values are not silently dropped, but it reads less
+   naturally than a model-written answer. It was not needed in the final runs.
+5. **Results are from 3 runs at temperature 0** and may vary with model updates. Re-run
+   `scripts/run_demo_queries.py --repeat 3` before the demo.
