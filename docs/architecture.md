@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **design (Phase 2)**. Nothing below is implemented yet unless stated.
+Status: **implemented**. Written as the Phase 2 design and kept up to date; §14 describes the assistant layer, §13 is a forward-looking plan. See the top-level README for usage.
 
 ## 1. Goal
 

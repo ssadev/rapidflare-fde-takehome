@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph ING["Ingestion pipeline (offline, deterministic, no LLM): scripts/run_ingestion.py"]
+        direction TB
+        IN["PDF datasheets<br/>ZIP archive or folder"]
+        SAFE["Safe extraction<br/>validate every ZIP member first<br/>reject traversal / absolute / symlink / oversize"]
+        PDF["PDF extraction (pdfplumber)<br/>metadata + SHA-256<br/>title / summary by font size<br/>ruled spec tables, page + row per value"]
+        NORM["Normalisation + identity<br/>77 labels → 73 keys, base / Super mode<br/>units, ranges, lists, TOPS basis<br/>manufacturer, category, module links<br/>summary rules S01–S11 cross-checked"]
+        VAL["Validation<br/>provenance re-check on page text<br/>plausibility, duplicates, references<br/>errors / warnings / info"]
+        XLSX[("product_catalog.xlsx<br/>Products · Specifications · Attributes<br/>Sources · Issues · README")]
+        IN --> SAFE --> PDF --> NORM --> VAL --> XLSX
+    end
+
+    subgraph QA["Query and assistant path (online): uvicorn rapidflare_fde.api.main:app"]
+        direction TB
+        LOAD["Catalog loader<br/>workbook → typed specs + cell sources"]
+        QE["Deterministic query engine<br/>find · get · filter · compare · list_attributes<br/>not-stated ≠ 0 · base vs Super · basis notes"]
+        LLM["OpenAI tool-calling assistant<br/>5 validated tools, temperature 0"]
+        GRD["Grounding + completeness checks<br/>per-product numbers, terms, features, citations<br/>requested values present · one revision · footnote"]
+        API["FastAPI<br/>GET /health · POST /chat<br/>GET /products · GET /products/{id}"]
+        CLIENT["Client<br/>website widget · sales tool · Swagger UI"]
+        LOAD --> QE
+        LLM -- "tool calls" --> QE
+        QE -- "values + sources" --> LLM
+        LLM -- "draft answer" --> GRD
+        GRD -- "revision request" --> LLM
+        GRD -- "checked answer" --> API
+        QE -- "deterministic lookups" --> API
+        API <--> CLIENT
+    end
+
+    XLSX --> LOAD
