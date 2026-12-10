@@ -151,21 +151,29 @@ flowchart TD
 | `validator` | all products + specs → `list[ExtractionIssue]` | Never changes data; it only reports. |
 | `products_view` | specs → `list[Product]` | Plain pivot driven by `AttributeDefinition.product_columns`. |
 | `excel_writer` | models → `.xlsx` | Typed cells, autofilter, frozen panes, provenance as cell comments. |
-| `pipeline` | input path → workbook + exit code | Errors are isolated per PDF; exits non-zero if any `error` issue (unless `--allow-errors`). |
+| `inputs` | ZIP/dir → PDF paths | Safe ZIP extraction (validate every member, then stream PDFs only); non-recursive PDF discovery. |
+| `pipeline` | PDF paths → `Catalog` | `build_catalog()`: per-PDF isolation, issue ids, validation, Products view. |
+| `cli` | args → workbook + exit code | Thin wrapper: validate input, call `build_catalog` + `write_workbook`, log stats. |
 
-## 6. Running (planned interface)
+## 6. Running
 
 ```bash
-python scripts/run_ingestion.py \
-    --input data/input/fde-datasheets.zip \
-    --output data/output/product_catalog.xlsx \
-    [--log-level INFO] [--allow-errors]
+python scripts/run_ingestion.py --input data/input/fde-datasheets.zip      # ZIP
+python scripts/run_ingestion.py --input data/extracted/datasheets/         # directory
+python scripts/run_ingestion.py --input <zip|dir> \
+    --output data/output/custom_catalog.xlsx \
+    [--extract-dir data/extracted] [--log-level INFO]
 ```
 
-- `--input` accepts a zip or a folder. Zip members are checked against path traversal
-  (zip-slip) before extraction to `data/extracted/`.
-- The log has one line per PDF: rows extracted, specs normalised, issues by severity. At
-  the end it prints totals.
+- `--input` accepts a ZIP or a folder. With a ZIP, **every member is validated before anything
+  is written**. The whole archive is rejected (exit 1) on absolute paths, drive letters, `..`
+  segments (`/` or `\` separators), symlink/special entries, duplicate paths, paths resolving
+  outside `--extract-dir`, or size limits (zip-bomb guard). Nested archives, non-PDFs and
+  `__MACOSX`/hidden files are skipped with a warning. Approved PDFs are streamed to explicit
+  paths, never via `extractall`.
+- The log has one line per PDF (pages, table rows, or FAILED with the reason). It ends with totals:
+  PDFs ok/warning/failed, products, specifications (table/summary), issues by severity,
+  workbook path and elapsed time. No spec values are printed.
 
 ## 7. Error handling and reliability
 
@@ -177,8 +185,10 @@ python scripts/run_ingestion.py \
 - **Unknown labels.** They are kept with `attribute_key = "unmapped__<slug>"`,
   `value_type=text`, and an `UNKNOWN_ATTRIBUTE` warning. This is what makes new layouts
   visible instead of lost.
-- **Exit status.** `0` = no errors (warnings allowed), `1` = at least one error-severity
-  issue, `2` = the run itself failed (bad input path, unwritable output).
+- **Exit status.** `0` = success, no error-severity issues (warnings allowed);
+  `1` = invalid input or configuration (missing path, not a ZIP/dir, no PDFs, unsafe ZIP,
+  non-.xlsx output); `2` = pipeline completed but the catalog has error-severity issues
+  (workbook is still written); `3` = unexpected pipeline failure or output not writable.
 
 ## 8. Determinism
 

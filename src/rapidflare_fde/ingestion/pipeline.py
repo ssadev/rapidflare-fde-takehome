@@ -94,8 +94,11 @@ def build_catalog(pdf_paths: list[Path]) -> Catalog:
     for n, path in enumerate(paths, 1):
         doc = read_pdf(path)
         docs.append(doc)
-        log.info("[%2d/%d] %s pages=%s rows=%d%s", n, len(paths), doc.source_file,
-                 doc.page_count, len(doc.rows), f" FAILED: {doc.error}" if doc.failed else "")
+        if doc.failed:
+            log.warning("[%2d/%d] %s FAILED: %s", n, len(paths), doc.source_file, doc.error)
+        else:
+            log.info("[%2d/%d] %s pages=%d table_rows=%d", n, len(paths), doc.source_file,
+                     doc.page_count, len(doc.rows))
 
     drafts: list[tuple[str | None, str, IssueDraft]] = []
     results = [resolve_identity(d) for d in docs]

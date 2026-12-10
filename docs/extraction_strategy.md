@@ -124,7 +124,8 @@ INFO  pipeline  done: 20 sources (20 ok, 0 failed) · 466 table rows · N summar
 | Unparseable value | parser returns None | Row kept with `value_raw`, `VALUE_PARSE_FAILED` warning |
 | Same key+mode twice in one product | validator | Both kept, `DUPLICATE_ATTRIBUTE` warning; `Products` uses the first one and notes it |
 | Non-PDF in input folder | extension / magic bytes | Skipped with `NON_PDF_INPUT` info |
-| Zip path traversal | member path check | Run aborts before extraction (exit 2) |
+| Unsafe ZIP member (traversal, absolute, symlink, duplicate, oversize) | member validation before any write | Run aborts, nothing extracted (exit 1) |
+| Nested archive / non-PDF in ZIP | member name | Skipped with a warning |
 
 ## 6. Validation (`validator`)
 
