@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from rapidflare_fde.agent.grounding import GroundingChecker, footnote, revision_request
 from rapidflare_fde.agent.prompts import SYSTEM_PROMPT
 from rapidflare_fde.agent.tools import TOOLS, execute_tool
 from rapidflare_fde.catalog.query_engine import CatalogQueryEngine
@@ -49,6 +50,10 @@ class AssistantReply:
     sources: list[dict[str, Any]] = field(default_factory=list)
     grounded: bool = True
     ungrounded_values: list[str] = field(default_factory=list)
+    unsupported_claims: list[dict[str, str]] = field(default_factory=list)
+    omitted_values: list[dict[str, Any]] = field(default_factory=list)
+    revised: bool = False
+    draft_answer: str | None = None      # first answer, kept when a revision happened
 
 
 # ------------------------------------------------------------------ grounding
@@ -115,14 +120,17 @@ def _collect_sources(obj: Any, acc: list[dict[str, Any]]) -> list[dict[str, Any]
 
 class CatalogAssistant:
     def __init__(self, client: ChatClient, engine: CatalogQueryEngine, model: str,
-                 *, max_tool_rounds: int = MAX_TOOL_ROUNDS, temperature: float = 0.0):
+                 *, max_tool_rounds: int = MAX_TOOL_ROUNDS, temperature: float = 0.0,
+                 max_revisions: int = 1, checker: GroundingChecker | None = None):
         self.client, self.engine, self.model = client, engine, model
         self.max_tool_rounds, self.temperature = max_tool_rounds, temperature
+        self.max_revisions = max_revisions
+        self.checker = checker or GroundingChecker(engine)
 
-    def _complete(self, messages: list[dict[str, Any]]):
+    def _complete(self, messages: list[dict[str, Any]], tool_choice: str = "auto"):
         try:
             return self.client.chat.completions.create(
-                model=self.model, messages=messages, tools=TOOLS, tool_choice="auto",
+                model=self.model, messages=messages, tools=TOOLS, tool_choice=tool_choice,
                 temperature=self.temperature,
             )
         except Exception as exc:  # openai.APIError and friends
@@ -141,7 +149,7 @@ class CatalogAssistant:
             msg = response.choices[0].message
             calls = list(getattr(msg, "tool_calls", None) or [])
             if not calls:
-                return self._finish(msg.content or "", records, message, history)
+                return self._finish(msg.content or "", records, message, history, messages)
             messages.append({
                 "role": "assistant", "content": msg.content or "",
                 "tool_calls": [{"id": c.id, "type": "function",
@@ -157,16 +165,54 @@ class CatalogAssistant:
                                  "content": json.dumps(result, ensure_ascii=False, default=str)})
         raise AssistantError(f"no final answer after {self.max_tool_rounds} tool rounds")
 
-    def _finish(self, answer: str, records: list[ToolCallRecord], message: str,
-                history: list[dict[str, str]] | None) -> AssistantReply:
-        evidence: list[Any] = [message] + [t.get("content", "") for t in history or []
-                                           if t.get("role") == "user"]
-        evidence += [r.result for r in records]
+    def _check(self, answer: str, records: list[ToolCallRecord], evidence: list[Any], user_text: str):
         ungrounded = find_ungrounded(answer, evidence)
+        parsed = []
+        for r in records:
+            try:
+                args = json.loads(r.arguments) if r.arguments.strip() else {}
+            except (json.JSONDecodeError, AttributeError):
+                args = {}
+            parsed.append((r.name, args if isinstance(args, dict) else {}, r.result))
+        return ungrounded, self.checker.check(answer, parsed, user_text)
+
+    def _finish(self, answer: str, records: list[ToolCallRecord], message: str,
+                history: list[dict[str, str]] | None, messages: list[dict[str, Any]]) -> AssistantReply:
+        user_text = " ".join([message] + [t.get("content", "") for t in history or []
+                                          if t.get("role") == "user"])
+        evidence: list[Any] = [user_text] + [r.result for r in records]
+        ungrounded, report = self._check(answer, records, evidence, user_text)
+        draft, revised = None, False
+        for _ in range(self.max_revisions):
+            if not ungrounded and report.ok:
+                break
+            # One deterministic revision round: tools disabled, the model may only rewrite.
+            note = revision_request(report)
+            if ungrounded:
+                note += "\nThese numbers do not appear in any tool result: " + ", ".join(ungrounded)
+            messages = messages + [{"role": "assistant", "content": answer},
+                                   {"role": "user", "content": note}]
+            response = self._complete(messages, tool_choice="none")
+            draft, revised = draft or answer, True
+            answer = response.choices[0].message.content or answer
+            ungrounded, report = self._check(answer, records, evidence, user_text)
+            log.info("revised answer: ungrounded=%d unsupported=%d omitted=%d",
+                     len(ungrounded), len(report.unsupported), len(report.omitted))
         sources: list[dict[str, Any]] = []
         for r in records:
             _collect_sources(r.result, sources)
-        if ungrounded:
-            log.warning("answer contains %d value(s) not found in tool results", len(ungrounded))
-        return AssistantReply(answer=answer, tool_calls=records, sources=sources,
-                              grounded=not ungrounded, ungrounded_values=ungrounded)
+        if not report.ok:
+            answer = answer.rstrip() + footnote(report)   # never let a known problem pass silently
+        grounded = not ungrounded and not report.unsupported
+        if not grounded:
+            log.warning("answer not grounded: %d ungrounded number(s), %d unsupported claim(s)",
+                        len(ungrounded), len(report.unsupported))
+        return AssistantReply(
+            answer=answer, tool_calls=records, sources=sources, grounded=grounded,
+            ungrounded_values=ungrounded,
+            unsupported_claims=[{"product_id": u.product_id, "claim": u.claim, "kind": u.kind}
+                                for u in report.unsupported],
+            omitted_values=[{"product_id": o.product_id, "attribute": o.attribute, "mode": o.mode,
+                             "value": o.expect} for o in report.omitted],
+            revised=revised, draft_answer=draft,
+        )

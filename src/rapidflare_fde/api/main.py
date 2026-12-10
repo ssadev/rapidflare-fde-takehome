@@ -85,8 +85,15 @@ class SourceOut(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
-    grounded: bool = Field(description="False if the answer contains numbers not present in tool results")
+    grounded: bool = Field(description="False if the answer contains numbers or product claims "
+                                       "not supported by that product's tool results")
     ungrounded_values: list[str] = Field(default_factory=list)
+    unsupported_claims: list[dict[str, str]] = Field(
+        default_factory=list, description="Claims not supported for the product they refer to")
+    omitted_values: list[dict[str, Any]] = Field(
+        default_factory=list, description="Requested values returned by tools but missing from the "
+                                          "answer (appended as a footnote)")
+    revised: bool = Field(False, description="True if the draft failed the check and was rewritten")
     tool_calls: list[ToolCallOut]
     sources: list[SourceOut]
     model: str
@@ -175,6 +182,8 @@ def create_app(
             raise HTTPException(502, detail=str(exc)) from exc
         return ChatResponse(
             answer=reply.answer, grounded=reply.grounded, ungrounded_values=reply.ungrounded_values,
+            unsupported_claims=reply.unsupported_claims, omitted_values=reply.omitted_values,
+            revised=reply.revised,
             tool_calls=[ToolCallOut(name=t.name, arguments=t.arguments, error=t.error)
                         for t in reply.tool_calls],
             sources=[SourceOut(**s) for s in reply.sources], model=settings.openai_model,

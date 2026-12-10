@@ -81,12 +81,12 @@ def test_invented_specification_is_flagged(engine):
         llm_reply(tool_calls=[("c1", "get_product", '{"product": "Jetson Nano", "attributes": ["memory_gb"]}')]),
         llm_reply("Jetson Nano has 4 GB memory and delivers 512 TOPS at 12.5 W."),
     ]
-    reply = assistant(engine, script)[0].chat("Tell me about Jetson Nano")
+    reply = assistant(engine, script, max_revisions=0)[0].chat("Tell me about Jetson Nano")
     assert not reply.grounded and reply.ungrounded_values == ["512", "12.5"]
 
 
 def test_answer_without_tool_call_containing_numbers_is_flagged(engine):
-    reply = assistant(engine, [llm_reply("The Orin NX has 157 TOPS.")])[0].chat("Orin NX TOPS?")
+    reply = assistant(engine, [llm_reply("The Orin NX has 157 TOPS.")], max_revisions=0)[0].chat("Orin NX TOPS?")
     assert reply.tool_calls == [] and not reply.grounded and reply.ungrounded_values == ["157"]
 
 

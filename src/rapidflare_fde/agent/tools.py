@@ -49,8 +49,10 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["query"], "additionalProperties": False}}},
     {"type": "function", "function": {
         "name": "get_product",
-        "description": "Get a product's identity and specifications with source PDF/page. Pass "
-                       "attributes to get specific values (missing ones are reported as not_stated).",
+        "description": "Get ONE product's identity and specifications with source PDF/page. Pass "
+                       "attributes to get specific values (missing ones are reported as not_stated). "
+                       "Topic words like 'performance' or 'connectivity' are accepted. For two or "
+                       "more products use compare_products instead.",
         "parameters": {"type": "object", "properties": {
             "product": {"type": "string", "description": "Product name or product_id"},
             "attributes": {"type": "array", "items": {"type": "string"},

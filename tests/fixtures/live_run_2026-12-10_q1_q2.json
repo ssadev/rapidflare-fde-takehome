@@ -1,0 +1,1433 @@
+{
+ "model": "gpt-4o-mini",
+ "note": "Recorded live gpt-4o-mini answers with known defects (Q1 cross-product CPU claim, Q2 omitted Super values). Regression fixtures for agent/grounding.py.",
+ "results": [
+  {
+   "id": 1,
+   "question": "Find the NVIDIA Jetson Orin Nano and summarise its key specifications.",
+   "answer": "Here are the key specifications for the **NVIDIA Jetson Orin Nano 8GB** and the **NVIDIA Jetson Orin Nano Super Developer Kit**:\n\n### NVIDIA Jetson Orin Nano 8GB\n- **Category**: System-on-Module\n- **Memory Capacity**: 8 GB LPDDR5\n- **Max AI Performance**: \n  - Base: 40 TOPS\n  - Super Mode: 67 TOPS (INT8)\n- **Max FP32 Performance**: 2.1 TFLOPS (Super Mode)\n- **CPU Cores**: 6 (Cortex-A78AE)\n- **GPU Architecture**: Ampere\n- **GPU CUDA Cores**: 1024\n- **GPU Tensor Cores**: 32\n- **Power Envelope**: \n  - Base: 7–15 W\n  - Super Mode: 7–25 W\n- **Memory Bandwidth**: \n  - Base: 68 GB/s\n  - Super Mode: 102 GB/s\n- **Form Factor**: 260-pin SO-DIMM (69.6x45 mm)\n- **Max Junction Temperature**: 105 °C\n- **Compute Platform**: NVIDIA Jetson\n- **Compute Module Family**: Jetson Orin Nano\n\n(Source: NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf, p. 1)\n\n---\n\n### NVIDIA Jetson Orin Nano Super Developer Kit\n- **Category**: Developer Kit\n- **Memory Capacity**: 8 GB LPDDR5\n- **Max AI Performance**: \n  - Base: 40 TOPS\n  - Super Mode: 67 TOPS\n- **Max FP32 Performance**: 2.1 TFLOPS (Super Mode)\n- **CPU Cores**: 6 (Cortex-A78AE)\n- **GPU Architecture**: Ampere\n- **GPU CUDA Cores**: 1024\n- **GPU Tensor Cores**: 32\n- **Power Envelope**: \n  - Base: 7–15 W\n  - Super Mode: 7–25 W\n- **Memory Bandwidth**: \n  - Base: 68 GB/s\n  - Super Mode: 102 GB/s\n- **Max Ethernet Speed**: 1 Gbps\n- **Form Factor**: 260-pin SO-DIMM (69.6x45 mm)\n- **Operating Temperature**: \n  - Min: 0 °C\n  - Max: 35 °C\n- **List Price**: $249\n- **Compute Platform**: NVIDIA Jetson\n- **Compute Module Family**: Jetson Orin Nano\n\n(Source: NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf, p. 1)\n\nIf you need more details or have specific questions about either product, feel free to ask!",
+   "tool_calls": [
+    {
+     "name": "find_products",
+     "arguments": {
+      "query": "NVIDIA Jetson Orin Nano"
+     },
+     "error": null,
+     "result": {
+      "query": "NVIDIA Jetson Orin Nano",
+      "status": "ambiguous",
+      "candidates": [
+       {
+        "product_id": "nvidia-jetson-orin-nano-8gb",
+        "display_name": "NVIDIA Jetson Orin Nano 8GB",
+        "category": "System-on-Module",
+        "manufacturer": "NVIDIA"
+       },
+       {
+        "product_id": "nvidia-jetson-orin-nano-super-developer-kit",
+        "display_name": "NVIDIA Jetson Orin Nano Super Developer Kit",
+        "category": "Developer Kit",
+        "manufacturer": "NVIDIA"
+       }
+      ],
+      "related": [],
+      "candidate_key_specs": {
+       "nvidia-jetson-orin-nano-8gb": [
+        {
+         "attribute": "category",
+         "display_name": "category",
+         "value": "System-on-Module",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 13,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "memory_gb",
+         "display_name": "Memory capacity",
+         "mode": "base",
+         "value": 8,
+         "value_raw": "8 GB",
+         "unit": "GB",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 3,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "memory_type",
+         "display_name": "Memory type",
+         "mode": "base",
+         "value": "LPDDR5",
+         "value_raw": "LPDDR5",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 4,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "ai_tops",
+         "display_name": "Max AI performance",
+         "mode": "base",
+         "value": 40,
+         "value_raw": "40 TOPS",
+         "unit": "TOPS",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 15,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "ai_tops_super",
+         "display_name": "Max AI performance (super mode)",
+         "mode": "super",
+         "value": 67,
+         "value_raw": "67 TOPS",
+         "unit": "TOPS",
+         "qualifiers": {
+          "precision": "INT8",
+          "basis_source": "summary"
+         },
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 16,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "ai_tops_basis",
+         "display_name": "ai_tops_basis",
+         "value": "super: INT8",
+         "qualifiers": {},
+         "source": {
+          "note": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf: super basis from summary"
+         }
+        },
+        {
+         "attribute": "fp32_tflops_super",
+         "display_name": "Max FP32 performance (super mode)",
+         "mode": "super",
+         "value": 2.1,
+         "value_raw": "2.1 TFLOPS",
+         "unit": "TFLOPS",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 17,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "gpu_architecture",
+         "display_name": "GPU architecture",
+         "mode": "base",
+         "value": "Ampere",
+         "value_raw": "Ampere",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 11,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "cuda_cores",
+         "display_name": "GPU CUDA cores",
+         "mode": "base",
+         "value": 1024,
+         "value_raw": "1,024",
+         "unit": "cores",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 10,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "cpu_cores",
+         "display_name": "CPU cores",
+         "mode": "base",
+         "value": 6,
+         "value_raw": "6",
+         "unit": "cores",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 7,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_min_w",
+         "display_name": "Power envelope (min)",
+         "mode": "base",
+         "value": 7,
+         "value_raw": "7–15 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 1,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_max_w",
+         "display_name": "Power envelope (max)",
+         "mode": "base",
+         "value": 15,
+         "value_raw": "7–15 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 1,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_super_max_w",
+         "display_name": "Power envelope (super mode, max)",
+         "mode": "super",
+         "value": 25,
+         "value_raw": "7–25 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+          "page": 1,
+          "table_row": 2,
+          "region": "table"
+         }
+        }
+       ],
+       "nvidia-jetson-orin-nano-super-developer-kit": [
+        {
+         "attribute": "category",
+         "display_name": "category",
+         "value": "Developer Kit",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 15,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "memory_gb",
+         "display_name": "Memory capacity",
+         "mode": "base",
+         "value": 8,
+         "value_raw": "8 GB",
+         "unit": "GB",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 4,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "memory_type",
+         "display_name": "Memory type",
+         "mode": "base",
+         "value": "LPDDR5",
+         "value_raw": "LPDDR5",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 5,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "ai_tops",
+         "display_name": "Max AI performance",
+         "mode": "base",
+         "value": 40,
+         "value_raw": "40 TOPS",
+         "unit": "TOPS",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 17,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "ai_tops_super",
+         "display_name": "Max AI performance (super mode)",
+         "mode": "super",
+         "value": 67,
+         "value_raw": "67 TOPS",
+         "unit": "TOPS",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 18,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "fp32_tflops_super",
+         "display_name": "Max FP32 performance (super mode)",
+         "mode": "super",
+         "value": 2.1,
+         "value_raw": "2.1 TFLOPS",
+         "unit": "TFLOPS",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 19,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "gpu_architecture",
+         "display_name": "GPU architecture",
+         "mode": "base",
+         "value": "Ampere",
+         "value_raw": "Ampere",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 12,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "cuda_cores",
+         "display_name": "GPU CUDA cores",
+         "mode": "base",
+         "value": 1024,
+         "value_raw": "1,024",
+         "unit": "cores",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 11,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "cpu_cores",
+         "display_name": "CPU cores",
+         "mode": "base",
+         "value": 6,
+         "value_raw": "6",
+         "unit": "cores",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 8,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_min_w",
+         "display_name": "Power envelope (min)",
+         "mode": "base",
+         "value": 7,
+         "value_raw": "7–15 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 2,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_max_w",
+         "display_name": "Power envelope (max)",
+         "mode": "base",
+         "value": 15,
+         "value_raw": "7–15 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 2,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "power_super_max_w",
+         "display_name": "Power envelope (super mode, max)",
+         "mode": "super",
+         "value": 25,
+         "value_raw": "7–25 W",
+         "unit": "W",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 3,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "op_temp_min_c",
+         "display_name": "Min operating temperature",
+         "mode": "base",
+         "value": 0,
+         "value_raw": "0 °C",
+         "unit": "°C",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 14,
+          "region": "table"
+         }
+        },
+        {
+         "attribute": "op_temp_max_c",
+         "display_name": "Max operating temperature",
+         "mode": "base",
+         "value": 35,
+         "value_raw": "35 °C",
+         "unit": "°C",
+         "qualifiers": {},
+         "source": {
+          "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+          "page": 1,
+          "table_row": 13,
+          "region": "table"
+         }
+        }
+       ]
+      },
+      "message": "2 products match 'NVIDIA Jetson Orin Nano'; specify one; key specs for each candidate are included"
+     }
+    },
+    {
+     "name": "get_product",
+     "arguments": {
+      "product": "nvidia-jetson-orin-nano-8gb"
+     },
+     "error": null,
+     "result": {
+      "resolution": {
+       "query": "nvidia-jetson-orin-nano-8gb",
+       "status": "matched",
+       "product": {
+        "product_id": "nvidia-jetson-orin-nano-8gb",
+        "display_name": "NVIDIA Jetson Orin Nano 8GB",
+        "category": "System-on-Module",
+        "manufacturer": "NVIDIA"
+       },
+       "candidates": [],
+       "related": [],
+       "candidate_key_specs": {},
+       "message": "exact match"
+      },
+      "product": {
+       "product_id": "nvidia-jetson-orin-nano-8gb",
+       "display_name": "NVIDIA Jetson Orin Nano 8GB",
+       "manufacturer": "NVIDIA",
+       "category": "System-on-Module",
+       "device_type": "System-on-Module",
+       "compute_platform": "NVIDIA Jetson",
+       "module_family": "Jetson Orin Nano",
+       "module_relationship": "is_module",
+       "ai_tops_basis": "super: INT8",
+       "summary": "Entry Ampere SoM; up to 67 INT8 TOPS (Super mode), 1024 CUDA + 32 Tensor cores, 6-core Cortex-A78AE, 8GB LPDDR5 (102 GB/s), 7–25W.",
+       "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+       "pages": 1
+      },
+      "specifications": [
+       {
+        "attribute": "power_envelope",
+        "display_name": "Power envelope",
+        "mode": "base",
+        "value": {
+         "min": 7,
+         "max": 15
+        },
+        "value_raw": "7–15 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 1,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_envelope",
+        "display_name": "Power envelope",
+        "mode": "super",
+        "value": {
+         "min": 7,
+         "max": 25
+        },
+        "value_raw": "7–25 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 2,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_capacity",
+        "display_name": "Memory capacity",
+        "mode": "base",
+        "value": 8,
+        "value_raw": "8 GB",
+        "unit": "GB",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 3,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_type",
+        "display_name": "Memory type",
+        "mode": "base",
+        "value": "LPDDR5",
+        "value_raw": "LPDDR5",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 4,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_bandwidth",
+        "display_name": "Memory bandwidth",
+        "mode": "base",
+        "value": 68,
+        "value_raw": "68",
+        "unit": "GB/s",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 5,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_bandwidth",
+        "display_name": "Memory bandwidth",
+        "mode": "super",
+        "value": 102,
+        "value_raw": "102",
+        "unit": "GB/s",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 6,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "cpu_cores",
+        "display_name": "CPU cores",
+        "mode": "base",
+        "value": 6,
+        "value_raw": "6",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 7,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_tensor_cores",
+        "display_name": "GPU Tensor cores",
+        "mode": "base",
+        "value": 32,
+        "value_raw": "32",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 8,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "nvdla_engines",
+        "display_name": "NVDLA engines",
+        "mode": "base",
+        "value": 0,
+        "value_raw": "0",
+        "unit": "engines",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 9,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_cuda_cores",
+        "display_name": "GPU CUDA cores",
+        "mode": "base",
+        "value": 1024,
+        "value_raw": "1,024",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 10,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_architecture",
+        "display_name": "GPU architecture",
+        "mode": "base",
+        "value": "Ampere",
+        "value_raw": "Ampere",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 11,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "module_tj_max",
+        "display_name": "Module max junction temperature",
+        "mode": "base",
+        "value": 105,
+        "value_raw": "105 °C",
+        "unit": "°C",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 12,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "device_type",
+        "display_name": "Device type",
+        "mode": "base",
+        "value": "System-on-Module",
+        "value_raw": "System-on-Module",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 13,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "form_factor",
+        "display_name": "Form factor",
+        "mode": "base",
+        "value": "260-pin SO-DIMM (69.6x45mm)",
+        "value_raw": "260-pin SO-DIMM (69.6x45mm)",
+        "unit": "mm",
+        "qualifiers": {
+         "pins": "260",
+         "connector": "SO-DIMM"
+        },
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 14,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "ai_perf_tops",
+        "display_name": "Max AI performance",
+        "mode": "base",
+        "value": 40,
+        "value_raw": "40 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 15,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "ai_perf_tops",
+        "display_name": "Max AI performance",
+        "mode": "super",
+        "value": 67,
+        "value_raw": "67 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {
+         "precision": "INT8",
+         "basis_source": "summary"
+        },
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 16,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "fp32_tflops",
+        "display_name": "Max FP32 performance",
+        "mode": "super",
+        "value": 2.1,
+        "value_raw": "2.1 TFLOPS",
+        "unit": "TFLOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 17,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "compute_platform",
+        "display_name": "Compute platform",
+        "mode": "base",
+        "value": "NVIDIA Jetson",
+        "value_raw": "NVIDIA Jetson",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 18,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "compute_module_family",
+        "display_name": "Compute module family",
+        "mode": "base",
+        "value": "Jetson Orin Nano",
+        "value_raw": "Jetson Orin Nano",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 19,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "cpu_type",
+        "display_name": "CPU type",
+        "mode": "base",
+        "value": "6-core Cortex-A78AE",
+        "value_raw": "6-core Cortex-A78AE",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf",
+         "page": 1,
+         "region": "summary"
+        }
+       }
+      ],
+      "not_stated": [],
+      "unknown_attributes": [],
+      "open_issues": [],
+      "notes": [
+       "Attributes not listed are not stated in the datasheet."
+      ]
+     }
+    },
+    {
+     "name": "get_product",
+     "arguments": {
+      "product": "nvidia-jetson-orin-nano-super-developer-kit"
+     },
+     "error": null,
+     "result": {
+      "resolution": {
+       "query": "nvidia-jetson-orin-nano-super-developer-kit",
+       "status": "matched",
+       "product": {
+        "product_id": "nvidia-jetson-orin-nano-super-developer-kit",
+        "display_name": "NVIDIA Jetson Orin Nano Super Developer Kit",
+        "category": "Developer Kit",
+        "manufacturer": "NVIDIA"
+       },
+       "candidates": [],
+       "related": [],
+       "candidate_key_specs": {},
+       "message": "exact match"
+      },
+      "product": {
+       "product_id": "nvidia-jetson-orin-nano-super-developer-kit",
+       "display_name": "NVIDIA Jetson Orin Nano Super Developer Kit",
+       "manufacturer": "NVIDIA",
+       "category": "Developer Kit",
+       "device_type": "Developer Kit",
+       "compute_platform": "NVIDIA Jetson",
+       "module_family": "Jetson Orin Nano",
+       "module_relationship": "family_only",
+       "module_family_candidates": "nvidia-jetson-orin-nano-8gb",
+       "summary": "Compact dev kit (67 TOPS Super mode), $249; reference carrier compatible with all Orin NX/Orin Nano modules.",
+       "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+       "pages": 1
+      },
+      "specifications": [
+       {
+        "attribute": "max_ethernet_speed",
+        "display_name": "Max Ethernet speed",
+        "mode": "base",
+        "value": 1,
+        "value_raw": "1GbE",
+        "unit": "Gbps",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 1,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_envelope",
+        "display_name": "Power envelope",
+        "mode": "base",
+        "value": {
+         "min": 7,
+         "max": 15
+        },
+        "value_raw": "7–15 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 2,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_envelope",
+        "display_name": "Power envelope",
+        "mode": "super",
+        "value": {
+         "min": 7,
+         "max": 25
+        },
+        "value_raw": "7–25 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 3,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_capacity",
+        "display_name": "Memory capacity",
+        "mode": "base",
+        "value": 8,
+        "value_raw": "8 GB",
+        "unit": "GB",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 4,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_type",
+        "display_name": "Memory type",
+        "mode": "base",
+        "value": "LPDDR5",
+        "value_raw": "LPDDR5",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 5,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_bandwidth",
+        "display_name": "Memory bandwidth",
+        "mode": "base",
+        "value": 68,
+        "value_raw": "68",
+        "unit": "GB/s",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 6,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_bandwidth",
+        "display_name": "Memory bandwidth",
+        "mode": "super",
+        "value": 102,
+        "value_raw": "102",
+        "unit": "GB/s",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 7,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "cpu_cores",
+        "display_name": "CPU cores",
+        "mode": "base",
+        "value": 6,
+        "value_raw": "6",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 8,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_tensor_cores",
+        "display_name": "GPU Tensor cores",
+        "mode": "base",
+        "value": 32,
+        "value_raw": "32",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 9,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "nvdla_engines",
+        "display_name": "NVDLA engines",
+        "mode": "base",
+        "value": 0,
+        "value_raw": "0",
+        "unit": "engines",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 10,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_cuda_cores",
+        "display_name": "GPU CUDA cores",
+        "mode": "base",
+        "value": 1024,
+        "value_raw": "1,024",
+        "unit": "cores",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 11,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "gpu_architecture",
+        "display_name": "GPU architecture",
+        "mode": "base",
+        "value": "Ampere",
+        "value_raw": "Ampere",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 12,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "device_op_temp_max",
+        "display_name": "Max operating temperature",
+        "mode": "base",
+        "value": 35,
+        "value_raw": "35 °C",
+        "unit": "°C",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 13,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "device_op_temp_min",
+        "display_name": "Min operating temperature",
+        "mode": "base",
+        "value": 0,
+        "value_raw": "0 °C",
+        "unit": "°C",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 14,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "device_type",
+        "display_name": "Device type",
+        "mode": "base",
+        "value": "Developer Kit",
+        "value_raw": "Developer Kit",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 15,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "form_factor",
+        "display_name": "Form factor",
+        "mode": "base",
+        "value": "260-pin SO-DIMM (69.6x45mm)",
+        "value_raw": "260-pin SO-DIMM (69.6x45mm)",
+        "unit": "mm",
+        "qualifiers": {
+         "pins": "260",
+         "connector": "SO-DIMM"
+        },
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 16,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "ai_perf_tops",
+        "display_name": "Max AI performance",
+        "mode": "base",
+        "value": 40,
+        "value_raw": "40 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 17,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "ai_perf_tops",
+        "display_name": "Max AI performance",
+        "mode": "super",
+        "value": 67,
+        "value_raw": "67 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 18,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "fp32_tflops",
+        "display_name": "Max FP32 performance",
+        "mode": "super",
+        "value": 2.1,
+        "value_raw": "2.1 TFLOPS",
+        "unit": "TFLOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 19,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "compute_platform",
+        "display_name": "Compute platform",
+        "mode": "base",
+        "value": "NVIDIA Jetson",
+        "value_raw": "NVIDIA Jetson",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 20,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "compute_module_family",
+        "display_name": "Compute module family",
+        "mode": "base",
+        "value": "Jetson Orin Nano",
+        "value_raw": "Jetson Orin Nano",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "table_row": 21,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "list_price_usd",
+        "display_name": "List price",
+        "mode": "base",
+        "value": 249,
+        "value_raw": "$249",
+        "unit": "USD",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf",
+         "page": 1,
+         "region": "summary"
+        }
+       }
+      ],
+      "not_stated": [],
+      "unknown_attributes": [],
+      "open_issues": [],
+      "notes": [
+       "Attributes not listed are not stated in the datasheet."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "question": "Compare Jetson AGX Orin 64GB and Jetson AGX Orin 32GB across performance, memory, power and connectivity.",
+   "answer": "Here is a comparison of the NVIDIA Jetson AGX Orin 64GB and Jetson AGX Orin 32GB across performance, memory, power, and connectivity:\n\n| Attribute                     | Jetson AGX Orin 64GB                     | Jetson AGX Orin 32GB                     |\n|-------------------------------|------------------------------------------|------------------------------------------|\n| **Max AI Performance**        | 275 TOPS (INT8 sparse)                  | 200 TOPS (INT8 sparse)                  |\n| **Memory Capacity**           | 64 GB                                    | 32 GB                                    |\n| **Power Envelope (Max)**      | 60 W (15–60 W)                          | 40 W (15–40 W)                          |\n| **Connectivity**              | Not stated                               | Not stated                               |\n\n### Notes:\n- The 64GB version has a higher AI performance and memory capacity compared to the 32GB version.\n- Power envelopes indicate the maximum power consumption, with the 64GB version supporting a higher maximum.\n- Connectivity details are not stated in the datasheets for both products. \n\nSources:\n- NVIDIA Jetson AGX Orin 64GB datasheet (p. 1)\n- NVIDIA Jetson AGX Orin 32GB datasheet (p. 1)",
+   "tool_calls": [
+    {
+     "name": "get_product",
+     "arguments": {
+      "product": "Jetson AGX Orin 64GB",
+      "attributes": [
+       "ai_tops",
+       "memory_gb",
+       "power_max_w",
+       "connectivity"
+      ]
+     },
+     "error": null,
+     "result": {
+      "resolution": {
+       "query": "Jetson AGX Orin 64GB",
+       "status": "matched",
+       "product": {
+        "product_id": "nvidia-jetson-agx-orin-64gb",
+        "display_name": "NVIDIA Jetson AGX Orin 64GB",
+        "category": "System-on-Module",
+        "manufacturer": "NVIDIA"
+       },
+       "candidates": [],
+       "related": [],
+       "candidate_key_specs": {},
+       "message": "exact match"
+      },
+      "product": {
+       "product_id": "nvidia-jetson-agx-orin-64gb",
+       "display_name": "NVIDIA Jetson AGX Orin 64GB",
+       "manufacturer": "NVIDIA",
+       "category": "System-on-Module",
+       "device_type": "System-on-Module",
+       "compute_platform": "NVIDIA Jetson",
+       "module_family": "Jetson AGX Orin",
+       "module_relationship": "is_module",
+       "ai_tops_basis": "INT8 sparse",
+       "summary": "Flagship Ampere SoM; up to 275 INT8 TOPS (sparse), 2048 CUDA + 64 Tensor cores, 12-core Cortex-A78AE, 64GB LPDDR5 (204.8 GB/s), dual NVDLA, 15–60W.",
+       "source_file": "NVIDIA_Jetson_AGX_Orin_64GB_datasheet.pdf",
+       "pages": 1
+      },
+      "specifications": [
+       {
+        "attribute": "ai_tops",
+        "display_name": "Max AI performance",
+        "mode": "base",
+        "value": 275,
+        "value_raw": "275 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {
+         "precision": "INT8",
+         "sparsity": "sparse",
+         "basis_source": "summary"
+        },
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_64GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 13,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_gb",
+        "display_name": "Memory capacity",
+        "mode": "base",
+        "value": 64,
+        "value_raw": "64 GB",
+        "unit": "GB",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_64GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 2,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_max_w",
+        "display_name": "Power envelope (max)",
+        "mode": "base",
+        "value": 60,
+        "value_raw": "15–60 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_64GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 1,
+         "region": "table"
+        }
+       }
+      ],
+      "not_stated": [
+       "ethernet_ports",
+       "max_ethernet_gbps",
+       "poe_ports",
+       "poe_standard",
+       "usb_ports",
+       "can_ports",
+       "serial_ports",
+       "sfp_qsfp_ports",
+       "has_wifi_bt",
+       "cellular",
+       "has_hdmi",
+       "has_displayport",
+       "camera_inputs_mipi",
+       "camera_inputs_gmsl",
+       "m2_slots",
+       "pcie_max_gen"
+      ],
+      "unknown_attributes": [],
+      "open_issues": [],
+      "notes": []
+     }
+    },
+    {
+     "name": "get_product",
+     "arguments": {
+      "product": "Jetson AGX Orin 32GB",
+      "attributes": [
+       "ai_tops",
+       "memory_gb",
+       "power_max_w",
+       "connectivity"
+      ]
+     },
+     "error": null,
+     "result": {
+      "resolution": {
+       "query": "Jetson AGX Orin 32GB",
+       "status": "matched",
+       "product": {
+        "product_id": "nvidia-jetson-agx-orin-32gb",
+        "display_name": "NVIDIA Jetson AGX Orin 32GB",
+        "category": "System-on-Module",
+        "manufacturer": "NVIDIA"
+       },
+       "candidates": [],
+       "related": [],
+       "candidate_key_specs": {},
+       "message": "exact match"
+      },
+      "product": {
+       "product_id": "nvidia-jetson-agx-orin-32gb",
+       "display_name": "NVIDIA Jetson AGX Orin 32GB",
+       "manufacturer": "NVIDIA",
+       "category": "System-on-Module",
+       "device_type": "System-on-Module",
+       "compute_platform": "NVIDIA Jetson",
+       "module_family": "Jetson AGX Orin",
+       "module_relationship": "is_module",
+       "ai_tops_basis": "INT8 sparse",
+       "summary": "Ampere SoM; up to 200 INT8 TOPS (sparse), 1792 CUDA + 56 Tensor cores, 8-core Cortex-A78AE, 32GB LPDDR5, 15–40W.",
+       "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+       "pages": 1
+      },
+      "specifications": [
+       {
+        "attribute": "ai_tops",
+        "display_name": "Max AI performance",
+        "mode": "base",
+        "value": 200,
+        "value_raw": "200 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {
+         "precision": "INT8",
+         "sparsity": "sparse",
+         "basis_source": "table"
+        },
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 14,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "ai_tops_super",
+        "display_name": "Max AI performance (super mode)",
+        "mode": "super",
+        "value": 241,
+        "value_raw": "241 TOPS",
+        "unit": "TOPS",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 17,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "memory_gb",
+        "display_name": "Memory capacity",
+        "mode": "base",
+        "value": 32,
+        "value_raw": "32 GB",
+        "unit": "GB",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 3,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_max_w",
+        "display_name": "Power envelope (max)",
+        "mode": "base",
+        "value": 40,
+        "value_raw": "15–40 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 1,
+         "region": "table"
+        }
+       },
+       {
+        "attribute": "power_super_max_w",
+        "display_name": "Power envelope (super mode, max)",
+        "mode": "super",
+        "value": 60,
+        "value_raw": "15–60 W",
+        "unit": "W",
+        "qualifiers": {},
+        "source": {
+         "source_file": "NVIDIA_Jetson_AGX_Orin_32GB_datasheet.pdf",
+         "page": 1,
+         "table_row": 2,
+         "region": "table"
+        }
+       }
+      ],
+      "not_stated": [
+       "ethernet_ports",
+       "max_ethernet_gbps",
+       "poe_ports",
+       "poe_standard",
+       "usb_ports",
+       "can_ports",
+       "serial_ports",
+       "sfp_qsfp_ports",
+       "has_wifi_bt",
+       "cellular",
+       "has_hdmi",
+       "has_displayport",
+       "camera_inputs_mipi",
+       "camera_inputs_gmsl",
+       "m2_slots",
+       "pcie_max_gen"
+      ],
+      "unknown_attributes": [],
+      "open_issues": [],
+      "notes": []
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -64,9 +64,11 @@ def test_chat_success(engine):
 
 
 def test_chat_flags_ungrounded_answer(engine):
-    script = [llm_reply("The Jetson Nano costs $99 and has 8 GB.")]
+    # draft and revision both invent a price: flagged, and a warning footnote is appended
+    script = [llm_reply("The Jetson Nano costs $99 and has 8 GB."),
+              llm_reply("The Jetson Nano costs $99.")]
     body = make(engine, script)[0].post("/chat", json={"message": "Nano?"}).json()
-    assert body["grounded"] is False and body["ungrounded_values"] == ["99"]
+    assert body["grounded"] is False and body["ungrounded_values"] == ["99"] and body["revised"] is True
 
 
 def test_chat_without_api_key_is_503(engine):
