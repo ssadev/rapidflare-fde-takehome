@@ -64,7 +64,11 @@ class Resolution(BaseModel):
     product: ProductRef | None = None
     candidates: list[ProductRef] = Field(default_factory=list)
     related: list[RelatedProduct] = Field(default_factory=list)   # only for not_found
+    candidate_key_specs: dict[str, list["Value"]] = Field(default_factory=dict)  # small ambiguities
     message: str
+
+
+Resolution.model_rebuild()
 
 
 class ProductDetail(BaseModel):
@@ -308,14 +312,45 @@ class CatalogQueryEngine:
             return Resolution(query=query, status="matched", product=self._ref(partial[0]),
                               message="unique partial match")
         if partial:
-            return Resolution(query=query, status="ambiguous",
-                              candidates=[self._ref(p) for p in partial],
-                              message=f"{len(partial)} products match {query!r}; specify one")
+            res = Resolution(query=query, status="ambiguous",
+                             candidates=[self._ref(p) for p in partial],
+                             message=f"{len(partial)} products match {query!r}; specify one")
+            if len(partial) <= self.MAX_CANDIDATES_WITH_SPECS:
+                res.candidate_key_specs = {p: self._key_specs(p) for p in partial}
+                res.message += "; key specs for each candidate are included"
+            return res
         related = self._related(q)
         msg = f"no catalog product matches {query!r}"
         if related:
             msg += "; see related for products that mention it or have similar names"
         return Resolution(query=query, status="not_found", related=related, message=msg)
+
+    MAX_CANDIDATES_WITH_SPECS = 3
+    KEY_SPECS = ["category", "memory_gb", "memory_type", "ai_tops", "ai_tops_super", "ai_tops_basis",
+                 "fp4_tflops", "fp32_tflops", "fp32_tflops_super", "gpu_architecture", "cuda_cores",
+                 "cpu_cores", "power_min_w", "power_max_w", "power_super_max_w", "op_temp_min_c",
+                 "op_temp_max_c", "lifecycle_status"]
+
+    def _key_specs(self, pid: str) -> list[Value]:
+        """Stated key values (with sources) for a candidate; nothing is filled in."""
+        out = []
+        for name in self.KEY_SPECS:
+            ref = self.resolve_attribute(name)
+            v = self.value_of(pid, ref) if ref else None
+            if v is not None:
+                out.append(v)
+        return out
+
+    def _with_super(self, refs: list[AttrRef]) -> list[AttrRef]:
+        """Add the Super-mode counterpart after each base attribute that has one."""
+        out: list[AttrRef] = []
+        for ref in refs:
+            out.append(ref)
+            if ref.key and ref.mode is Mode.BASE:
+                sup = self.resolve_attribute(ref.name, "super")
+                if sup and sup.mode is Mode.SUPER and sup.kind == "column" and sup not in refs:
+                    out.append(sup)
+        return list(dict.fromkeys(out))
 
     def _related(self, q: str) -> list[RelatedProduct]:
         """For a name not in the catalog: systems that name it as their compute module, and
@@ -436,9 +471,13 @@ class CatalogQueryEngine:
                 ref = self.resolve_attribute(a)
                 (refs.append(ref) if ref else unknown.append(a))
             detail.unknown_attributes = unknown
-            for ref in refs:
+            requested = set(refs)
+            for ref in self._with_super(refs):
                 v = self.value_of(pid, ref)
-                (detail.specifications.append(v) if v else detail.not_stated.append(ref.name))
+                if v:
+                    detail.specifications.append(v)
+                elif ref in requested:          # auto-added Super rows only when stated
+                    detail.not_stated.append(ref.name)
             detail.notes = self._comparability_notes(refs, [pid])
         else:
             for s in self.specs_by_pid.get(pid, []):
@@ -554,17 +593,22 @@ class CatalogQueryEngine:
             result.notes.append("At least two resolvable products are needed for a comparison.")
         names = expand_groups(attributes) if attributes else [c for c in self.DEFAULT_COMPARE
                                if any(self.rows[p].get(c) is not None for p in pids)]
-        refs = []
+        requested: list[AttrRef] = []
         for a in names:
             ref = self.resolve_attribute(a)
             if ref is None:
                 result.unknown_attributes.append(a)
-                continue
+            else:
+                requested.append(ref)
+        refs = []
+        for ref in self._with_super(requested):
+            values = {p: self.value_of(p, ref) for p in pids}
+            if ref not in requested and all(v is None for v in values.values()):
+                continue                         # auto-added Super row with no data: omit
             refs.append(ref)
             disp, unit, fam, _ = self._display(ref)
             result.rows.append(CompareRow(attribute=ref.name, display_name=disp, unit=unit,
-                                          metric_family=fam,
-                                          values={p: self.value_of(p, ref) for p in pids}))
+                                          metric_family=fam, values=values))
         result.notes += self._comparability_notes(refs, pids)
         if any(v is None for row in result.rows for v in row.values.values()):
             result.notes.append("null = not stated in that product's datasheet (not zero, not 'no').")

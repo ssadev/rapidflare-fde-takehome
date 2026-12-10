@@ -312,3 +312,37 @@ def test_group_in_filter_without_alias_is_an_error(engine):
                                        ("==", "eq"), ("=", "eq"), ("!=", "ne"), ("GTE", "gte")])
 def test_operator_symbols_accepted(sym, named):
     assert Condition(attribute="poe_ports", op=sym, value=2).op == named
+
+
+def test_small_ambiguity_includes_candidate_key_specs(engine):
+    """Live Q1: 'Jetson Orin Nano' is ambiguous; key specs for both let the model answer for each."""
+    r = engine.find_products("NVIDIA Jetson Orin Nano")
+    assert r.status == "ambiguous" and set(r.candidate_key_specs) == {
+        "nvidia-jetson-orin-nano-8gb", "nvidia-jetson-orin-nano-super-developer-kit"}
+    kit = {v.attribute: v for v in r.candidate_key_specs["nvidia-jetson-orin-nano-super-developer-kit"]}
+    assert kit["category"].value == "Developer Kit" and kit["ai_tops_super"].value == 67
+    assert kit["op_temp_max_c"].value == 35 and kit["memory_gb"].source.page == 1
+    assert "power_super_min_w" not in kit                      # only the curated key specs
+    assert all(v.value is not None for vs in r.candidate_key_specs.values() for v in vs)
+
+
+def test_large_ambiguity_has_no_candidate_specs(engine):
+    many = engine.find_products("Jetson")
+    assert many.status == "ambiguous" and len(many.candidates) > 3 and many.candidate_key_specs == {}
+
+
+def test_base_request_also_returns_stated_super_counterpart(engine):
+    """Live Q2: asking for ai_tops/power_max_w must not hide the 32GB's Super-mode values."""
+    d = engine.get_product("Jetson AGX Orin 32GB", ["ai_tops", "power_max_w"])
+    got = [(v.attribute, v.mode, v.value) for v in d.specifications]
+    assert got == [("ai_tops", "base", 200), ("ai_tops_super", "super", 241),
+                   ("power_max_w", "base", 40), ("power_super_max_w", "super", 60)]
+    d64 = engine.get_product("Jetson AGX Orin 64GB", ["ai_tops"])
+    assert [v.attribute for v in d64.specifications] == ["ai_tops"] and d64.not_stated == []
+
+
+def test_compare_adds_super_rows_only_when_stated(engine):
+    c = engine.compare_products(["Jetson AGX Orin 64GB", "Jetson AGX Orin 32GB"], ["ai_tops", "memory_gb"])
+    assert [r.attribute for r in c.rows] == ["ai_tops", "ai_tops_super", "memory_gb"]
+    c2 = engine.compare_products(["Thor T5000", "Jetson T4000"], ["ai_tops"])
+    assert [r.attribute for r in c2.rows] == ["ai_tops"]
