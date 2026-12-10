@@ -245,3 +245,19 @@ def test_revision_and_footnote_text(checker, engine):
                            both_orin_nano(engine))
     assert "Never move a value from one product to another" in revision_request(report)
     assert "could not be verified" in footnote(report)
+
+
+def test_unspecified_wording_is_negation(checker, engine):
+    """Live run 3: 'unspecified connectivity attributes (e.g., Ethernet ports, USB ports)' was a false positive."""
+    tools = [call(engine, "get_product", product="Jetson AGX Orin 64GB", attributes=["connectivity"])]
+    text = ("### NVIDIA Jetson AGX Orin 64GB\n"
+            "- The module has unspecified connectivity attributes (e.g., Ethernet ports, USB ports).\n"
+            "- USB and Ethernet details are missing from the datasheet.\n")
+    assert checker.check(text, tools).unsupported == []
+
+
+def test_footnote_has_units_and_single_mode_label(checker, engine):
+    partial = "\n".join(l for l in COMPARE_TABLE.splitlines() if "Super" not in l)
+    note = footnote(checker.check(partial, compare_tools(engine)))
+    assert "Max AI performance (super mode): 241 TOPS" in note
+    assert "(Super mode) (Super mode)" not in note and "(super mode) (Super mode)" not in note

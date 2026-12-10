@@ -34,7 +34,8 @@ from rapidflare_fde.catalog.query_engine import CatalogQueryEngine
 _NUM = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
 FREE_NUMBERS = {float(n) for n in range(0, 11)}
 NEGATION = re.compile(
-    r"not (?:stated|available|specified|listed|provided|included|evaluated)|no data|unknown|"
+    r"not (?:stated|available|specified|listed|provided|included|evaluated|mentioned)|unspecified|"
+    r"no data|unknown|missing|absent|"
     r"does not (?:state|contain|list|include)|isn't stated|n/a\b|could not be (?:evaluated|checked)",
     re.IGNORECASE,
 )
@@ -89,6 +90,7 @@ class ExpectedValue:
     expect: str        # text that must appear (number as text, term, precision...)
     numeric: float | None
     cite: str | None
+    unit: str | None = None
 
 
 @dataclass
@@ -222,12 +224,13 @@ def _expectations(pid: str, v: dict[str, Any]) -> list[ExpectedValue]:
     out: list[ExpectedValue] = []
     if isinstance(val, bool):
         return out
+    unit = v.get("unit")
     if isinstance(val, int | float):
-        out.append(ExpectedValue(pid, attr, disp, mode, _fmt(val), float(val), cite))
+        out.append(ExpectedValue(pid, attr, disp, mode, _fmt(val), float(val), cite, unit))
     elif isinstance(val, dict):          # range
         for k in ("min", "max"):
             if isinstance(val.get(k), int | float):
-                out.append(ExpectedValue(pid, attr, disp, mode, _fmt(val[k]), float(val[k]), cite))
+                out.append(ExpectedValue(pid, attr, disp, mode, _fmt(val[k]), float(val[k]), cite, unit))
     elif isinstance(val, str) and len(val) <= 40:
         out.append(ExpectedValue(pid, attr, disp, mode, val, None, cite))
     q = v.get("qualifiers") or {}
@@ -443,9 +446,17 @@ def revision_request(report: GroundingReport) -> str:
         lines.append("These values were returned for the attributes requested but are missing from "
                      "your answer. Include each one under its product, labelled with its mode (base or "
                      "Super mode) and TOPS precision/sparsity where given:")
-        lines += [f"- [{o.product_id}] {o.display_name} ({o.mode or 'base'}): {o.expect}"
-                  + (f" ({o.cite})" if o.cite else "") for o in report.omitted]
+        lines += [f"- [{o.product_id}] ({o.mode or 'base'}) " + _describe(o).split(" ", 1)[1]
+                  for o in report.omitted]
     return "\n".join(lines)
+
+
+def _describe(o: ExpectedValue) -> str:
+    label = o.display_name
+    if o.mode == "super" and "super" not in label.casefold():
+        label += " (Super mode)"
+    value = f"{o.expect} {o.unit}" if o.numeric is not None and o.unit else o.expect
+    return f"{o.product_id} {label}: {value}" + (f" [{o.cite}]" if o.cite else "")
 
 
 def footnote(report: GroundingReport) -> str:
@@ -456,7 +467,5 @@ def footnote(report: GroundingReport) -> str:
                      "product they refer to: " + "; ".join(
                          f"{u.claim} ({u.product_id})" for u in report.unsupported) + ".")
     if report.omitted:
-        parts.append("Also returned by the catalog: " + "; ".join(
-            f"{o.product_id} {o.display_name}{' (Super mode)' if o.mode == 'super' else ''}: {o.expect}"
-            + (f" [{o.cite}]" if o.cite else "") for o in report.omitted) + ".")
+        parts.append("Also returned by the catalog: " + "; ".join(_describe(o) for o in report.omitted) + ".")
     return "\n\n---\n" + "\n".join(parts) if parts else ""
