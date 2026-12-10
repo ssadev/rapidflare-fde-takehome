@@ -220,16 +220,32 @@ extract a small set of extra values. All rows get `source_region=summary`,
 | S04 | `([\d.]+)\s+(GFLOPS\|TFLOPS)\s+FP16` | `fp16_tflops` (N, GFLOPS→TFLOPS ×0.001) | Nano "472 GFLOPS FP16" → 0.472; TX2 1.33 |
 | S05 | `([\d.]+)[–-]([\d.]+)\s*W\b` | **claim** vs `power_envelope` (base or super) | "15–40W", "40-130 W" |
 | S06 | `(\d+)\s*GB\s+LPDDR\w+` / `\(([\d.]+) GB/s\)` | **claims** vs memory / bandwidth | "8GB LPDDR5 (102 GB/s)" matches Super bandwidth |
-| S07 | `((?:dual-\w+\s*\+\s*)?\d+-core\s+[\w-]+)(?!\s+GPU)` | `cpu_type` (T) | "8-core Cortex-A78AE", "dual-Denver + 4-core Cortex-A57". The lookahead rejects "2560-core Blackwell GPU" (IGX T5000), which the probe caught |
+| S07 | `\b((?:dual-\w+\s*\+\s*)?\d+-core\s+[\w-]+)\b(?!\s+GPU)` | `cpu_type` (T) | "8-core Cortex-A78AE", "dual-Denver + 4-core Cortex-A57". The `\b` + lookahead reject "2560-core Blackwell GPU" (IGX T5000). Without the second `\b`, backtracking let "2560-core Blackwel" through (found while implementing) |
 | S08 | `(\d+)\s+CUDA\s*\+\s*(\d+)\s+Tensor` | **claims** vs core counts | "1024 CUDA + 32 Tensor cores" |
 | S09 | `\$(\d[\d,]*(?:\.\d{2})?)` | `list_price_usd` (N) + info issue "price may be outdated" | Orin Nano Super DK → 249 |
 | S10 | `(-?\d+)\s*(?:to\|~)\s*\+?(-?\d+)\s*°?C` | **claim** vs device operating temperature | Aetina "-25 to +80 °C", Seeed "-20~60C" |
 | S11 | `(\d+)[–-](\d+)\s*V(?:DC)?\b` | **claim** vs `power_input_voltage` | "12-24 VDC", "9-50V" |
 
-How a **claim** is resolved: a claim matches when its number(s) equal a table value for the
-same key in *any* mode, and the matched mode is recorded. If nothing matches →
-`SUMMARY_TABLE_CONFLICT` (warning) with both values. If there is no table value for that key →
-`SUMMARY_ONLY_FACT` (info) and a summary-derived spec row is written.
+How a **claim** is resolved (`summary_extractor.resolve_claims`):
+
+- **Match:** the claim's number(s) equal a table value for the same key in *any* mode (base, then
+  super), and the matched mode is recorded. If the claim names a mode (e.g. "(Super mode)"),
+  only that mode can match. No new row is written. An S03 match adds `precision`/`sparsity`
+  qualifiers (`basis_source=summary`) to the matched TOPS/FP4 row unless the table's AI Performance
+  Basis already states them. A disagreement there → `BASIS_CONFLICT` (warning), and the table qualifier is kept.
+- **Conflict:** the key exists in the table but no mode matches → `SUMMARY_TABLE_CONFLICT`
+  (warning) with the summary text, summary value and every table value. The table value is never
+  modified. The summary value is kept as its own `source_region=summary` row carrying the
+  `SUMMARY_TABLE_CONFLICT` warning, so both values and their provenance survive.
+- **Summary-only:** no table value for that key → `SUMMARY_ONLY_FACT` (info), and a summary row is written.
+
+Multi-target claims (S10 min+max) must match **all** targets in the same mode.
+Table basis (`AI Performance Basis` row) is attached to the TOPS row of the mode it names
+(`basis_source=table`). Without a target row → `BASIS_TARGET_MISSING` (info).
+
+**Implemented results (all 20 datasheets):** 466 table specs + 14 summary specs = 480; 58 claims,
+all matched (0 conflicts). Super-mode matches: Orin Nano 8GB (TOPS, power, bandwidth) and Orin NX 16GB
+(TOPS, power).
 
 **Probe results (Phase 2, all 20 summaries):** every claim from S03/S05/S06/S08/S10/S11 matches a
 table value in some mode, so the expected `SUMMARY_TABLE_CONFLICT` count is **0**. Orin Nano 8GB
