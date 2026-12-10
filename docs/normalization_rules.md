@@ -148,7 +148,7 @@ D dimensions · F form factor. "Wide" = Products column (base mode unless noted)
 | 23 | Performance | Max FP32 TFLOPS | `fp32_tflops` | base | N | TFLOPS | `fp32_tflops` |
 | 24 | Performance | Max FP32 TFLOPS, Super mode | `fp32_tflops` | super | N | TFLOPS | `fp32_tflops_super` |
 | 25 | Power | Power Envelope | `power_envelope` | base | R | W | `power_min_w`, `power_max_w` |
-| 26 | Power | Power Envelope, Super mode | `power_envelope` | super | R | W | `power_super_max_w` |
+| 26 | Power | Power Envelope, Super mode | `power_envelope` | super | R | W | `power_super_min_w`, `power_super_max_w` |
 | 27 | Power | Power Input | `power_input_voltage` | base | R | V | `input_v_min`, `input_v_max` |
 | 28 | Power | Max Power Consumption | `max_power_consumption` | base | N | W | `max_power_w` |
 | 29 | Power | PoE Standard | `poe_standard` | base | E | — | `poe_standard` |

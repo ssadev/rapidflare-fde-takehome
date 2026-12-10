@@ -1,0 +1,7 @@
+# Ingestion pipeline (pinned versions verified in development)
+pdfplumber==0.11.11
+pydantic==2.14.4
+openpyxl==3.1.5
+
+# Development
+pytest==9.2.0

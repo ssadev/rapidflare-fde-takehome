@@ -78,7 +78,7 @@ Excel comment `"<file> p.<page> (<region>)"`. Column groups:
 | Compute | `gpu_architecture`, `cuda_cores`, `tensor_cores`, `nvdla_engines`, `cpu_cores`, `cpu_type` |
 | Memory / storage | `memory_gb`, `memory_type`, `memory_bw_gbps`, `memory_bw_super_gbps`, `storage_gb` |
 | AI performance | `ai_tops`, `ai_tops_super`, `ai_tops_basis`, `fp4_tflops`, `fp32_tflops`, `fp32_tflops_super`, `fp16_tflops` |
-| Power | `power_min_w`, `power_max_w`, `power_super_max_w`, `input_v_min`, `input_v_max`, `max_power_w` |
+| Power | `power_min_w`, `power_max_w`, `power_super_min_w`, `power_super_max_w`, `input_v_min`, `input_v_max`, `max_power_w` |
 | Thermal | `op_temp_min_c`, `op_temp_max_c`, `module_ttp_max_c`, `module_tj_max_c`, `cooling` |
 | I/O | `ethernet_ports`, `max_ethernet_gbps`, `poe_ports`, `poe_standard`, `usb_ports`, `can_ports`, `serial_ports`, `camera_inputs_mipi`, `camera_inputs_gmsl`, `m2_slots` |
 | Mechanical / compliance | `form_factor`, `dimensions_mm`, `weight_g`, `ip_rating`, `mounting`, `certifications`, `sdk_support`, `cellular` |
