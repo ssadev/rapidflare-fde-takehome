@@ -35,6 +35,7 @@ class IssueDraft:
     attribute_key: str | None = None
     page: int | None = None
     details: dict[str, str] = field(default_factory=dict)
+    suggested_action: str | None = None
 
     @property
     def effective_severity(self) -> Severity:
@@ -52,5 +53,6 @@ class IssueDraft:
             page=self.page,
             attribute_key=self.attribute_key,
             message=self.message,
+            suggested_action=self.suggested_action,
             details=dict(self.details),
         )

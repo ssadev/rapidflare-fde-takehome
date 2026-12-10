@@ -125,7 +125,7 @@ Pivot rules (`products_view.py`):
 ## Sheet: `Issues`
 
 `issue_id`, `severity` (error · warning · info), `code`, `product_id`, `source_file`,
-`page`, `attribute_key`, `message`, `details`. Codes are listed in
+`page`, `attribute_key`, `message`, `suggested_action`, `details`. Codes are listed in
 `extraction_strategy.md` §7.
 
 ---

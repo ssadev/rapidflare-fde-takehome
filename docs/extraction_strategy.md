@@ -154,3 +154,27 @@ Runs after all PDFs are processed. It only reports, and never changes values.
 
 Severity policy: `error` means the catalog cannot be trusted for that product → non-zero exit.
 `warning` means a human should look. `info` is transparency about derived data.
+
+### 6.1 Implemented validator (`ingestion/validator.py`)
+
+The validator is read-only (a test asserts specs and identities are unchanged) and deterministic. Each issue
+carries `code`, `severity`, `product_id`, `attribute_key`, `source_file`, `page`, `message` and,
+where useful, `suggested_action`.
+
+| Area | Codes (severity) |
+|---|---|
+| Numeric | `INVALID_NUMBER` (E), `VALUE_OUT_OF_BOUNDS` (W; per-key physical bounds; skipped when `UNIT_MISMATCH` is already flagged) |
+| Ranges / cross-field | `RANGE_INVERTED` (W), `SUPER_BELOW_BASE` (W), `IO_COUNT_INCONSISTENT` (W: PoE > Ethernet ports, DI+DO ≠ DIO total, M.2 count ≠ listed slots) |
+| Duplicates | `DUPLICATE_ATTRIBUTE` (W if values differ, I if identical; table rows, same key + mode) |
+| Missing data | `MISSING_CORE_ATTRIBUTE` (W, registry `core_for` only), `PERF_BASIS_NOT_STATED` (I). Other absences are not reported |
+| Provenance | `MISSING_PROVENANCE`, `PROVENANCE_FILE_MISMATCH`, `PAGE_OUT_OF_RANGE`, `VALUE_NOT_ON_PAGE` (all E; table values re-found in page text, summary values in summary text) |
+| Registry / parsing | `UNKNOWN_ATTRIBUTE` (W), `VALUE_PARSE_FAILED` (W), `UNREGISTERED_KEY`, `VALUE_TYPE_MISMATCH`, `UNIT_INCONSISTENT`, `VALUE_INVENTED` (E) |
+| References / relationships | `INVALID_PRODUCT_REFERENCE`, `INVALID_MODULE_RELATIONSHIP`, `ORPHAN_SPECIFICATION` (E); `MODULE_FAMILY_MISMATCH`, `LINKED_MODULE_MEMORY_MISMATCH` (W); `FAMILY_CANDIDATE_DIFFERS` (I) |
+| Catalog | `DUPLICATE_PRODUCT`, `DUPLICATE_SOURCE_FILE`, `NO_SPECIFICATIONS` (E; not for failed PDFs) |
+
+`UNKNOWN_ATTRIBUTE` and `VALUE_PARSE_FAILED` are owned by the validator (`VALIDATOR_OWNED_CODES`). The
+pipeline drops the normaliser's drafts with these codes, so each one is reported once.
+
+Result on the 20 datasheets (480 specs): **0 errors, 1 warning, 13 info**. The warning is that AI Blox
+prints no memory. The info notes are 12 TOPS rows without a stated precision, and Vecow 8 GB ≠ its
+Xavier NX 16GB family candidate.

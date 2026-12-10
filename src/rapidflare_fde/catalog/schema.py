@@ -277,4 +277,5 @@ class ExtractionIssue(_Model):
     page: int | None = Field(default=None, ge=1)
     attribute_key: str | None = None
     message: str = Field(min_length=1)
+    suggested_action: str | None = None
     details: dict[str, str] = Field(default_factory=dict)
