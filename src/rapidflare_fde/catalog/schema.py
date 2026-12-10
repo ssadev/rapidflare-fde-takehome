@@ -114,8 +114,8 @@ class ProductSpecification(_Model):
     value_type: ValueType
     # StrictInt first so integers are never coerced to floats (1792 stays 1792).
     value_num: StrictInt | float | None = None
-    value_min: float | None = None
-    value_max: float | None = None
+    value_min: StrictInt | float | None = None
+    value_max: StrictInt | float | None = None
     value_bool: bool | None = None
     value_text: str | None = None
     value_list: list[str] | None = None
@@ -229,21 +229,34 @@ WideValue = StrictInt | float | str | bool | None
 
 
 class Product(_Model):
+    """One generated row of the Products sheet (docs/catalog_schema.md).
+
+    Built only from ``ProductIdentity`` + ``ProductSpecification`` records by
+    ``ingestion/products_view.py``; never edited by hand. ``columns`` holds the
+    curated wide values (``None`` = not stated). Every populated cell is explained
+    by either a spec citation (``column_provenance``) or a derivation note
+    (``column_notes``); these become Excel cell comments.
+    """
+
     product_id: str = Field(min_length=1)
-    product_name: str = Field(min_length=1)
-    display_name: str = Field(min_length=1)
-    manufacturer: str = Field(min_length=1)
-    manufacturer_source: SourceRegion
-    category: Category
-    category_source: SourceRegion
-    device_type: str | None = None
-    lifecycle_status: Lifecycle = Lifecycle.NOT_STATED
-    compute_module_product_id: str | None = None
-    summary: str | None = None
-    source_file: str = Field(min_length=1)
-    pages: int = Field(ge=1)
     columns: dict[str, WideValue] = Field(default_factory=dict)
     column_provenance: dict[str, Provenance] = Field(default_factory=dict)
+    column_notes: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _every_value_explained(self) -> Product:
+        for col, value in self.columns.items():
+            if value is not None and col not in self.column_provenance and col not in self.column_notes:
+                raise ValueError(f"column {col!r} has a value but no source")
+        for col in [*self.column_provenance, *self.column_notes]:
+            if self.columns.get(col) is None:
+                raise ValueError(f"source recorded for empty column {col!r}")
+        return self
+
+    def comment(self, column: str) -> str | None:
+        if column in self.column_provenance:
+            return self.column_provenance[column].cite()
+        return self.column_notes.get(column)
 
 
 class SourceDocument(_Model):
@@ -258,6 +271,9 @@ class SourceDocument(_Model):
     summary_page: int | None = Field(default=None, ge=1)
     table_rows: int = Field(default=0, ge=0)
     specs_written: int = Field(default=0, ge=0)
+    issues_error: int = Field(default=0, ge=0)
+    issues_warning: int = Field(default=0, ge=0)
+    issues_info: int = Field(default=0, ge=0)
     status: SourceStatus
     error: str | None = None
 

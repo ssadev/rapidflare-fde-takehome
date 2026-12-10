@@ -4,7 +4,7 @@ Output: `data/output/product_catalog.xlsx`, one workbook with six sheets.
 
 | Sheet | Grain | Role |
 |---|---|---|
-| `Products` | 1 row per product (20) | **Generated view** for filtering and comparing. Curated, typed columns. |
+| `Products` | 1 row per product (20), 67 columns | **Generated view** for filtering and comparing. Curated, typed columns. |
 | `Specifications` | 1 row per product × attribute × mode | **Source of truth.** Raw value, normalised value, unit, file, page. |
 | `Attributes` | 1 row per attribute key | Dictionary: meaning, type, unit, comparability family, coverage. |
 | `Sources` | 1 row per input PDF | Checksum, metadata, extraction status. Failed PDFs still appear here. |
@@ -67,14 +67,14 @@ Output: `data/output/product_catalog.xlsx`, one workbook with six sheets.
 Primary key: (`product_id`, `attribute_key`, `mode`, `source_region`). A table value and a
 summary-derived value for the same attribute can coexist; `Products` always prefers `table`.
 
-## Sheet: `Products` (generated, ~45 columns)
+## Sheet: `Products` (generated, 67 columns)
 
 Built only from `Specifications` + identity resolution. Each populated metric cell has an
 Excel comment `"<file> p.<page> (<region>)"`. Column groups:
 
 | Group | Columns |
 |---|---|
-| Identity | `product_id`, `display_name`, `product_name`, `manufacturer`, `category`, `device_type`, `product_line`, `compute_platform`, `module_family`, `compute_module`, `compute_module_product_id`, `lifecycle_status`, `lifecycle_until` |
+| Identity | `product_id`, `display_name`, `product_name`, `manufacturer`, `category`, `device_type`, `product_line`, `compute_platform`, `module_family`, `compute_module`, `compute_module_product_id`, `module_relationship`, `module_family_candidates`, `lifecycle_status`, `lifecycle_until` |
 | Compute | `gpu_architecture`, `cuda_cores`, `tensor_cores`, `nvdla_engines`, `cpu_cores`, `cpu_type` |
 | Memory / storage | `memory_gb`, `memory_type`, `memory_bw_gbps`, `memory_bw_super_gbps`, `storage_gb` |
 | AI performance | `ai_tops`, `ai_tops_super`, `ai_tops_basis`, `fp4_tflops`, `fp32_tflops`, `fp32_tflops_super`, `fp16_tflops` |
@@ -84,10 +84,12 @@ Excel comment `"<file> p.<page> (<region>)"`. Column groups:
 | Mechanical / compliance | `form_factor`, `dimensions_mm`, `weight_g`, `ip_rating`, `mounting`, `certifications`, `sdk_support`, `cellular` |
 | Source | `source_file`, `pages`, `summary` (verbatim), `issue_count` |
 
-This is ~45 columns instead of the ~30 approved. The extra ones are I/O and thermal filters
-(PoE ports, operating temperature, camera inputs) that customer questions about partner systems need.
-Everything else (shock, vibration, humidity, M.2 key layout, booleans such as `has_hdmi`) is
-only in `Specifications`.
+This is 67 columns, more than the ~30 first approved. The extra ones are I/O, thermal and module-relationship
+columns (PoE ports, operating temperature, camera inputs, `module_relationship`) that customer questions
+about partner systems need. Everything else (shock, vibration, humidity, M.2 key layout, booleans
+such as `has_hdmi`) is only in `Specifications`. `issue_count` counts error + warning issues
+for the product. `ai_tops_basis` shows precision/sparsity only where stated (e.g. `INT8 sparse`,
+`super: INT8`). Header cells carry a comment with the column's meaning and unit.
 
 Pivot rules (`products_view.py`):
 
@@ -120,7 +122,7 @@ Pivot rules (`products_view.py`):
 
 `source_file`, `sha256`, `size_bytes`, `page_count`, `pdf_title_meta`, `pdf_producer`,
 `product_id`, `title_text`, `summary_page`, `table_rows`, `specs_written`,
-`issues_error`, `issues_warning`, `status` (ok · warning · failed), `error`.
+`issues_error`, `issues_warning`, `issues_info`, `status` (ok · warning · failed), `error`.
 
 ## Sheet: `Issues`
 
@@ -214,21 +216,12 @@ class AttributeDefinition(BaseModel):
 
 
 class Product(BaseModel):
+    """One generated Products row (built by products_view.py, never hand-edited)."""
     product_id: str
-    product_name: str = Field(min_length=1)       # datasheet title, verbatim
-    display_name: str                             # manufacturer-prefixed if title lacks it
-    manufacturer: str = Field(min_length=1)
-    manufacturer_source: SourceRegion
-    category: Category
-    category_source: SourceRegion
-    device_type: str | None = None                # raw, if printed
-    lifecycle_status: Lifecycle = Lifecycle.NOT_STATED
-    compute_module_product_id: str | None = None  # link to another catalog product
-    summary: str | None = None
-    source_file: str
-    pages: int
-    columns: dict[str, int | float | str | None]  # curated wide columns (generated)
-    column_provenance: dict[str, Provenance]      # -> Excel cell comments
+    columns: dict[str, int | float | str | bool | None]   # the 67 wide columns; None = not stated
+    column_provenance: dict[str, Provenance]              # spec citation per populated cell
+    column_notes: dict[str, str]                          # derivation note when there is no spec
+    # invariant: every non-empty column has exactly one source (citation or note)
 
 
 class SourceDocument(BaseModel):

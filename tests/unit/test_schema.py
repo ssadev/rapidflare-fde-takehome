@@ -153,15 +153,25 @@ def test_attribute_definition_key_pattern():
 
 
 def test_product_columns_keep_int_and_none():
+    prov = table_prov()
     p = Product(
-        product_id="p", product_name="Jetson Nano", display_name="NVIDIA Jetson Nano",
-        manufacturer="NVIDIA", manufacturer_source=SourceRegion.PDF_METADATA,
-        category=Category.MODULE, category_source=SourceRegion.TABLE,
-        source_file="a.pdf", pages=1,
+        product_id="p",
         columns={"cuda_cores": 128, "fp32_tflops": 0.236, "tensor_cores": 0, "ai_tops": None},
+        column_provenance={"cuda_cores": prov, "fp32_tflops": prov, "tensor_cores": prov},
     )
     assert isinstance(p.columns["cuda_cores"], int)
     assert p.columns["tensor_cores"] == 0 and p.columns["ai_tops"] is None
+    assert p.comment("cuda_cores") == "X_datasheet.pdf p.1 (table row 1)" and p.comment("ai_tops") is None
+
+
+def test_product_every_value_needs_a_source():
+    with pytest.raises(ValidationError):
+        Product(product_id="p", columns={"memory_gb": 8})
+    with pytest.raises(ValidationError):
+        Product(product_id="p", columns={"memory_gb": None}, column_notes={"memory_gb": "x"})
+    p = Product(product_id="p", columns={"category": "Edge AI System"},
+                column_notes={"category": "Derived by rule"})
+    assert p.comment("category") == "Derived by rule"
 
 
 def test_source_failed_requires_error():

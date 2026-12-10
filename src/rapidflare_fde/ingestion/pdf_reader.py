@@ -64,6 +64,7 @@ class RawDocument:
     summary_page: int | None = None
     rows: list[RawRow] = field(default_factory=list)
     tables_per_page: list[int] = field(default_factory=list)
+    page_texts: dict[int, str] = field(default_factory=dict)  # cleaned text per page (provenance checks)
     issues: list[IssueDraft] = field(default_factory=list)
     error: str | None = None
 
@@ -168,6 +169,7 @@ def read_pdf(path: Path) -> RawDocument:
 
             rows: list[RawRow] = []
             for page in pdf.pages:
+                doc.page_texts[page.page_number] = clean(page.extract_text() or "")
                 page_rows, page_issues, n_tables, top = extract_page_tables(page)
                 doc.tables_per_page.append(n_tables)
                 rows += page_rows
