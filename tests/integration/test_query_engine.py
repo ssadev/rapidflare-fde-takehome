@@ -267,3 +267,48 @@ def test_loader_errors(tmp_path):
     wb.save(tmp_path / "empty.xlsx")
     with pytest.raises(CatalogLoadError, match="missing sheets"):
         load_catalog(Path(tmp_path / "empty.xlsx"))
+
+
+# ---------------------------------------------------------------- regressions from live validation
+
+def test_not_found_reports_related_products(engine):
+    """Live Q5: 'Orin NX 8GB' is not a product, but Aetina names it as its compute module."""
+    r = engine.find_products("Orin NX 8GB")
+    assert r.status == "not_found" and r.product is None and r.candidates == []
+    rel = {(x.product.product_id, x.relation) for x in r.related}
+    assert ("aetina-aib-mn33-s1", "uses_as_compute_module") in rel
+    assert ("nvidia-jetson-orin-nx-16gb", "similar_name") in rel
+    aetina = next(x for x in r.related if x.relation == "uses_as_compute_module")
+    assert "Jetson Orin NX 8GB" in aetina.detail and "not_in_catalog" in aetina.detail
+    assert engine.find_products("Raspberry Pi 5").related == []
+
+
+def test_attribute_groups_expand_in_lookup(engine):
+    """Live Q2: 'connectivity' must expand to real fields, not become an unknown attribute."""
+    d = engine.get_product("Jetson AGX Orin 64GB", ["connectivity", "memory"])
+    assert d.unknown_attributes == []
+    assert "ethernet_ports" in d.not_stated and "poe_ports" in d.not_stated   # modules: not stated
+    got = {v.attribute: v.value for v in d.specifications}
+    assert got["memory_gb"] == 64 and got["memory_bw_gbps"] == 204.8
+
+
+def test_attribute_groups_in_compare_include_super_mode(engine):
+    c = engine.compare_products(["Jetson AGX Orin 64GB", "Jetson AGX Orin 32GB"], ["performance", "power"])
+    rows = {r.attribute: {p: (v.value if v else None) for p, v in r.values.items()} for r in c.rows}
+    assert rows["ai_tops"] == {"nvidia-jetson-agx-orin-64gb": 275, "nvidia-jetson-agx-orin-32gb": 200}
+    assert rows["ai_tops_super"] == {"nvidia-jetson-agx-orin-64gb": None, "nvidia-jetson-agx-orin-32gb": 241}
+    assert rows["power_super_max_w"]["nvidia-jetson-agx-orin-32gb"] == 60
+    assert c.unknown_attributes == []
+
+
+def test_group_in_filter_without_alias_is_an_error(engine):
+    r = engine.filter_products([{"attribute": "connectivity", "op": "exists"}])
+    assert r.errors and "is a group" in r.errors[0] and r.matches == []
+    r = engine.filter_products([{"attribute": "memory", "op": "gte", "value": 64}])   # alias still works
+    assert not r.errors and r.match_count == 7      # 5 modules + IGX Orin 700 + IGX Thor DK Mini
+
+
+@pytest.mark.parametrize("sym,named", [(">=", "gte"), ("<=", "lte"), (">", "gt"), ("<", "lt"),
+                                       ("==", "eq"), ("=", "eq"), ("!=", "ne"), ("GTE", "gte")])
+def test_operator_symbols_accepted(sym, named):
+    assert Condition(attribute="poe_ports", op=sym, value=2).op == named

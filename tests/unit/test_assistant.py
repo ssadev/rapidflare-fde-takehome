@@ -153,3 +153,25 @@ def test_provider_error_wrapped(engine):
 )
 def test_find_ungrounded(answer, evidence, bad):
     assert find_ungrounded(answer, evidence) == bad
+
+
+# ---------------------------------------------------------------- regressions from live validation
+
+def test_operator_symbol_does_not_fail_tool_call(engine):
+    """Live Q4: the model sent op '>=' and needed a retry."""
+    r = execute_tool(engine, "filter_products",
+                     '{"conditions": [{"attribute": "poe_ports", "op": ">=", "value": 2}]}')
+    assert "error" not in r and r["match_count"] == 3
+
+
+def test_extra_argument_keys_are_ignored(engine):
+    """Live Q3/Q4: the model echoed 'minItems' from the schema into the arguments."""
+    r = execute_tool(engine, "filter_products",
+                     '{"minItems": 1, "conditions": [{"attribute": "op_temp_min_c", "op": "lte", "value": -20}]}')
+    assert "error" not in r and r["match_count"] == 5
+
+
+def test_prompt_covers_ambiguity_unknown_attributes_and_related():
+    assert "3 or fewer candidates" in SYSTEM_PROMPT
+    assert "unknown_attributes" in SYSTEM_PROMPT and "related" in SYSTEM_PROMPT
+    assert "compare_products for any comparison" in SYSTEM_PROMPT

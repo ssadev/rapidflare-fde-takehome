@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from rapidflare_fde.catalog.catalog_loader import CellSource, LoadedCatalog
 from rapidflare_fde.catalog.schema import Mode, ProductSpecification, SourceRegion, ValueType
@@ -52,11 +52,18 @@ class ProductRef(BaseModel):
     manufacturer: str | None = None
 
 
+class RelatedProduct(BaseModel):
+    product: ProductRef
+    relation: Literal["uses_as_compute_module", "similar_name"]
+    detail: str
+
+
 class Resolution(BaseModel):
     query: str
     status: Literal["matched", "ambiguous", "not_found"]
     product: ProductRef | None = None
     candidates: list[ProductRef] = Field(default_factory=list)
+    related: list[RelatedProduct] = Field(default_factory=list)   # only for not_found
     message: str
 
 
@@ -70,11 +77,21 @@ class ProductDetail(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+OP_SYMBOLS = {">=": "gte", "=>": "gte", "<=": "lte", "=<": "lte", ">": "gt", "<": "lt",
+              "==": "eq", "=": "eq", "!=": "ne", "<>": "ne"}
+
+
 class Condition(BaseModel):
     attribute: str
     op: Literal["eq", "ne", "gt", "gte", "lt", "lte", "contains", "in", "exists", "not_exists"]
     value: Any = None
     mode: Literal["base", "super"] | None = None
+
+    @field_validator("op", mode="before")
+    @classmethod
+    def _symbols(cls, v: Any) -> Any:
+        """Accept '>=' etc. (LLMs often emit symbols) by mapping them to the named operators."""
+        return OP_SYMBOLS.get(v.strip(), v.strip().lower()) if isinstance(v, str) else v
 
 
 class FilterMatch(BaseModel):
@@ -143,6 +160,35 @@ ALIASES: dict[str, str] = {
     "wi-fi": "has_wifi_bt", "bluetooth": "has_wifi_bt", "can": "can_ports", "can bus": "has_can",
     "cooling": "cooling", "fanless": "cooling", "certification": "certifications",
 }
+
+
+# Broad topics users ask about -> concrete attributes (expanded in lookup/compare only).
+ATTRIBUTE_GROUPS: dict[str, list[str]] = {
+    "performance": ["ai_tops", "ai_tops_super", "ai_tops_basis", "fp4_tflops", "fp32_tflops",
+                    "fp32_tflops_super", "fp16_tflops", "gpu_architecture", "cuda_cores",
+                    "tensor_cores", "nvdla_engines", "cpu_cores", "cpu_type"],
+    "memory": ["memory_gb", "memory_type", "memory_bw_gbps", "memory_bw_super_gbps", "storage_gb"],
+    "power": ["power_min_w", "power_max_w", "power_super_min_w", "power_super_max_w",
+              "input_v_min", "input_v_max", "max_power_w"],
+    "connectivity": ["ethernet_ports", "max_ethernet_gbps", "poe_ports", "poe_standard", "usb_ports",
+                     "can_ports", "serial_ports", "sfp_qsfp_ports", "has_wifi_bt", "cellular",
+                     "has_hdmi", "has_displayport", "camera_inputs_mipi", "camera_inputs_gmsl",
+                     "m2_slots", "pcie_max_gen"],
+    "thermal": ["op_temp_min_c", "op_temp_max_c", "module_ttp_max_c", "module_tj_max_c", "cooling"],
+    "mechanical": ["form_factor", "dimensions_mm", "weight_g", "ip_rating", "mounting"],
+}
+ATTRIBUTE_GROUPS["io"] = ATTRIBUTE_GROUPS["i/o"] = ATTRIBUTE_GROUPS["interfaces"] = ATTRIBUTE_GROUPS["connectivity"]
+ATTRIBUTE_GROUPS["temperature"] = ATTRIBUTE_GROUPS["thermal"]
+
+
+def expand_groups(names: list[str]) -> list[str]:
+    """Replace group words ('performance', 'connectivity', ...) by their member attributes."""
+    out: list[str] = []
+    for n in names:
+        for m in ATTRIBUTE_GROUPS.get(n.strip().casefold(), [n]):
+            if m not in out:
+                out.append(m)
+    return out
 
 
 @dataclass(frozen=True)
@@ -265,8 +311,31 @@ class CatalogQueryEngine:
             return Resolution(query=query, status="ambiguous",
                               candidates=[self._ref(p) for p in partial],
                               message=f"{len(partial)} products match {query!r}; specify one")
-        return Resolution(query=query, status="not_found",
-                          message=f"no catalog product matches {query!r}")
+        related = self._related(q)
+        msg = f"no catalog product matches {query!r}"
+        if related:
+            msg += "; see related for products that mention it or have similar names"
+        return Resolution(query=query, status="not_found", related=related, message=msg)
+
+    def _related(self, q: str) -> list[RelatedProduct]:
+        """For a name not in the catalog: systems that name it as their compute module, and
+        products whose names share all but one of the query's tokens."""
+        qt = set(q.split())
+        out: list[RelatedProduct] = []
+        for pid in sorted(self.rows):
+            module = self.rows[pid].get("compute_module")
+            if module and (qt <= set(_tokens(module)) or _norm(module) == q):
+                out.append(RelatedProduct(product=self._ref(pid), relation="uses_as_compute_module",
+                                          detail=f"compute_module = {module!r} "
+                                          f"(module_relationship = {self.rows[pid].get('module_relationship')})"))
+        if len(qt) >= 2:
+            for pid in sorted(self.rows):
+                name_t = set(_tokens(self.rows[pid]["display_name"]))
+                shared = qt & name_t
+                if len(shared) >= len(qt) - 1 and not any(r.product.product_id == pid for r in out):
+                    out.append(RelatedProduct(product=self._ref(pid), relation="similar_name",
+                                              detail=f"shares {sorted(shared)}; differs from the query"))
+        return out
 
     # ------------------------------------------------------------------ values
 
@@ -363,7 +432,7 @@ class CatalogQueryEngine:
                                product={c: row[c] for c in identity_cols if row.get(c) is not None})
         if attributes:
             refs, unknown = [], []
-            for a in attributes:
+            for a in expand_groups(attributes):
                 ref = self.resolve_attribute(a)
                 (refs.append(ref) if ref else unknown.append(a))
             detail.unknown_attributes = unknown
@@ -423,7 +492,11 @@ class CatalogQueryEngine:
         result = FilterResult(conditions=conds, match_count=0, matches=[])
         resolved: list[tuple[Condition, AttrRef]] = []
         for c in conds:
-            ref = self.resolve_attribute(c.attribute, c.mode)
+            ref = self.resolve_attribute(c.attribute, c.mode)   # aliases win: memory -> memory_gb
+            group = ATTRIBUTE_GROUPS.get(c.attribute.strip().casefold())
+            if ref is None and group:
+                result.errors.append(f"{c.attribute!r} is a group; filter on one of: " + ", ".join(group))
+                return result
             if ref is None:
                 result.unknown_attributes.append(c.attribute)
             else:
@@ -479,7 +552,7 @@ class CatalogQueryEngine:
         result = CompareResult(products=refs_p, rows=[], unresolved=unresolved)
         if len(pids) < 2:
             result.notes.append("At least two resolvable products are needed for a comparison.")
-        names = attributes or [c for c in self.DEFAULT_COMPARE
+        names = expand_groups(attributes) if attributes else [c for c in self.DEFAULT_COMPARE
                                if any(self.rows[p].get(c) is not None for p in pids)]
         refs = []
         for a in names:
