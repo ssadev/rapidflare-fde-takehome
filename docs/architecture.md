@@ -305,3 +305,33 @@ What we would automate next, in order:
 3. Offline LLM-assisted mapping proposals for new labels and units, reviewed by a human.
    The run-time path stays deterministic.
 4. A golden-set regression suite per customer, built from a handful of hand-checked datasheets.
+
+## 14. Assistant layer (implemented, Phase 5)
+
+```
+product_catalog.xlsx ──catalog_loader──▶ LoadedCatalog ──▶ CatalogQueryEngine (deterministic)
+                                                              ▲
+FastAPI /chat ──▶ CatalogAssistant ──OpenAI tool calls──▶ execute_tool (Pydantic-validated)
+                         │
+                         └─ grounding check: numbers in the answer must appear in tool results
+```
+
+- **`catalog/catalog_loader.py`** reads the workbook back into `ProductSpecification` models, Products
+  rows and per-cell source comments. It round-trips the pipeline's 480 specs exactly (tested).
+- **`catalog/query_engine.py`** provides `find_products` (matched / ambiguous / not_found),
+  `get_product`, `filter_products`, `compare_products` and `list_attributes`. Every value carries a
+  `SourceRef` (file, page, table row or summary, or a derivation note). Values that are not stated
+  are reported separately (`not_stated`) and never treated as 0/False. Super-mode values are
+  separate attributes. Comparisons add notes when TOPS bases differ or are unstated, or when
+  metric families or temperature types are mixed.
+- **`agent/`** holds 5 OpenAI function tools over the engine. Malformed or unknown tool calls return
+  structured errors to the model. The system prompt enforces citations, "not stated" and
+  comparability rules. The loop runs at temperature 0 with at most 6 tool rounds. After the
+  final answer a deterministic check flags any number that does not appear in the tool results or
+  the user's messages (`grounded=false`, `ungrounded_values`). Integers 0–10 are exempt, as ordinals.
+- **`api/main.py`** (FastAPI) exposes `GET /health`, `POST /chat`, plus deterministic
+  `GET /products?q=` and `GET /products/{id}`. Configuration comes from env/.env (`OPENAI_API_KEY`,
+  `OPENAI_MODEL`, `CATALOG_PATH`). Request logs show method, path, status and latency only.
+
+No vector store, embeddings or RAG: the catalog is small and structured, so exact queries are
+more reliable and fully traceable.
